@@ -45,7 +45,7 @@
       <div class="lead">
         <div class="brand-pill">
           <img src="assets/logo.png" width="24" height="24" alt="" />
-          <span>AK Code · <strong data-release>personal-0.1.18-fork.3</strong></span>
+          <span>AK Code · <strong data-release>personal-1.0.0</strong></span>
         </div>
         <h1>More power.<br />Same ~/.t3 data.</h1>
         <p>
@@ -186,7 +186,7 @@
         </div>
 
         <div class="filters" role="group" aria-label="Filter screenshots by category">
-          <button class="filter-btn" data-filter="all" aria-pressed="true">All (35)</button>
+          <button class="filter-btn" data-filter="all" aria-pressed="true">All (45)</button>
           <button class="filter-btn" data-filter="better-t3" aria-pressed="false">Better T3</button>
           <button class="filter-btn" data-filter="progress" aria-pressed="false">
             Progress &amp; System
@@ -201,6 +201,146 @@
 
         <div class="gallery">
           <!-- Environment Doctor -->
+          <article class="card" data-category="better-t3">
+            <button class="card-media" data-zoom aria-label="Zoom Usage by provider">
+              <img src="screenshots/ak-usage-lines.png" loading="lazy" alt="Usage by provider in AK Code" />
+              <span class="zoom-hint">Zoom</span>
+            </button>
+            <div class="card-body">
+              <div class="card-top">
+                <h3>Usage by provider</h3>
+                <span class="tag">1.0.0</span>
+              </div>
+              <p>Compare token counts or costs over time with a separate line for each provider. Choose Amount to see the total for each period.</p>
+            </div>
+          </article>
+
+          <article class="card" data-category="better-t3">
+            <button class="card-media" data-zoom aria-label="Zoom Provider share">
+              <img src="screenshots/ak-usage-share.png" loading="lazy" alt="Provider share in AK Code" />
+              <span class="zoom-hint">Zoom</span>
+            </button>
+            <div class="card-body">
+              <div class="card-top">
+                <h3>Provider share</h3>
+                <span class="tag">1.0.0</span>
+              </div>
+              <p>Switch to Share to compare percentages. Each bar shows one period, and the chart below shows how much you used.</p>
+            </div>
+          </article>
+
+          <article class="card" data-category="workflow">
+            <button class="card-media" data-zoom aria-label="Zoom Import a CLI session">
+              <img src="screenshots/ak-new-thread-import.png" loading="lazy" alt="Import a CLI session in AK Code" />
+              <span class="zoom-hint">Zoom</span>
+            </button>
+            <div class="card-body">
+              <div class="card-top">
+                <h3>Import a CLI session</h3>
+                <span class="tag">1.0.0</span>
+              </div>
+              <p>Open the project picker on a new thread to continue a Claude Code, Codex or OpenCode session.</p>
+            </div>
+          </article>
+
+          <article class="card" data-category="workflow">
+            <button class="card-media" data-zoom aria-label="Zoom Tool activity in chat">
+              <img src="screenshots/ak-dark-chat-ai-elements.png" loading="lazy" alt="Tool activity in chat in AK Code" />
+              <span class="zoom-hint">Zoom</span>
+            </button>
+            <div class="card-body">
+              <div class="card-top">
+                <h3>Tool activity in chat</h3>
+                <span class="tag">1.0.0</span>
+              </div>
+              <p>Follow a command, review its output and respond to approval requests in the conversation.</p>
+            </div>
+          </article>
+
+          <article class="card" data-category="workflow">
+            <button class="card-media" data-zoom aria-label="Zoom Plans and tasks">
+              <img src="screenshots/ak-dark-chat-ai-elements-tasks.png" loading="lazy" alt="Plans and tasks in AK Code" />
+              <span class="zoom-hint">Zoom</span>
+            </button>
+            <div class="card-body">
+              <div class="card-top">
+                <h3>Plans and tasks</h3>
+                <span class="tag">1.0.0</span>
+              </div>
+              <p>Expand a task to inspect details, or open a stack trace at the source file.</p>
+            </div>
+          </article>
+
+          <article class="card" data-category="progress">
+            <button class="card-media" data-zoom aria-label="Zoom System performance">
+              <img src="screenshots/ak-dark-system-monitor-task-manager.png" loading="lazy" alt="System performance in AK Code" />
+              <span class="zoom-hint">Zoom</span>
+            </button>
+            <div class="card-body">
+              <div class="card-top">
+                <h3>System performance</h3>
+                <span class="tag">1.0.0</span>
+              </div>
+              <p>View processor, memory and graphics activity for a connected machine.</p>
+            </div>
+          </article>
+
+          <article class="card" data-category="progress">
+            <button class="card-media" data-zoom aria-label="Zoom Running processes">
+              <img src="screenshots/ak-dark-system-monitor-processes.png" loading="lazy" alt="Running processes in AK Code" />
+              <span class="zoom-hint">Zoom</span>
+            </button>
+            <div class="card-body">
+              <div class="card-top">
+                <h3>Running processes</h3>
+                <span class="tag">1.0.0</span>
+              </div>
+              <p>Search processes and sort by CPU or memory use to find what is slowing down a host.</p>
+            </div>
+          </article>
+
+          <article class="card" data-category="progress">
+            <button class="card-media" data-zoom aria-label="Zoom Quick Clean">
+              <img src="screenshots/ak-dark-storage-quick-clean.png" loading="lazy" alt="Quick Clean in AK Code" />
+              <span class="zoom-hint">Zoom</span>
+            </button>
+            <div class="card-body">
+              <div class="card-top">
+                <h3>Quick Clean</h3>
+                <span class="tag">1.0.0</span>
+              </div>
+              <p>Review estimated space savings before clearing build caches.</p>
+            </div>
+          </article>
+
+          <article class="card" data-category="progress">
+            <button class="card-media" data-zoom aria-label="Zoom Disk Explorer">
+              <img src="screenshots/ak-dark-storage-explorer.png" loading="lazy" alt="Disk Explorer in AK Code" />
+              <span class="zoom-hint">Zoom</span>
+            </button>
+            <div class="card-body">
+              <div class="card-top">
+                <h3>Disk Explorer</h3>
+                <span class="tag">1.0.0</span>
+              </div>
+              <p>Navigate folders by size and compare their share of disk usage.</p>
+            </div>
+          </article>
+
+          <article class="card" data-category="workflow">
+            <button class="card-media" data-zoom aria-label="Zoom Issue automation">
+              <img src="screenshots/ak-dark-autofix-yolo.png" loading="lazy" alt="Issue automation in AK Code" />
+              <span class="zoom-hint">Zoom</span>
+            </button>
+            <div class="card-body">
+              <div class="card-top">
+                <h3>Issue automation</h3>
+                <span class="tag">1.0.0</span>
+              </div>
+              <p>Choose the order of eligible devices, model and approval policy for each rule.</p>
+            </div>
+          </article>
+
           <article class="card" data-category="progress">
             <button class="card-media" data-zoom aria-label="Zoom Environment Doctor">
               <img
@@ -993,27 +1133,27 @@
             <div class="dl-links">
               <a
                 class="dl-chip"
-                href="https://github.com/akshaynexus/akcode/releases/download/personal-0.1.18-fork.3/AK-Code-0.1.18-fork.3-arm64.dmg"
+                href="https://github.com/akshaynexus/akcode/releases/download/personal-1.0.0/AK-Code-1.0.0-arm64.dmg"
                 >macOS arm64</a
               >
               <a
                 class="dl-chip"
-                href="https://github.com/akshaynexus/akcode/releases/download/personal-0.1.18-fork.3/AK-Code-0.1.18-fork.3-x64.dmg"
+                href="https://github.com/akshaynexus/akcode/releases/download/personal-1.0.0/AK-Code-1.0.0-x64.dmg"
                 >macOS x64</a
               >
               <a
                 class="dl-chip"
-                href="https://github.com/akshaynexus/akcode/releases/download/personal-0.1.18-fork.3/AK-Code-0.1.18-fork.3-x86_64.AppImage"
+                href="https://github.com/akshaynexus/akcode/releases/download/personal-1.0.0/AK-Code-1.0.0-x86_64.AppImage"
                 >Linux AppImage</a
               >
               <a
                 class="dl-chip"
-                href="https://github.com/akshaynexus/akcode/releases/download/personal-0.1.18-fork.3/akcode-bin-0.1.18.fork.3-1-x86_64.pkg.tar.zst"
+                href="https://github.com/akshaynexus/akcode/releases/download/personal-1.0.0/akcode-bin-1.0.0-1-x86_64.pkg.tar.zst"
                 >Arch Desktop (.pkg.tar.zst)</a
               >
               <a
                 class="dl-chip"
-                href="https://github.com/akshaynexus/akcode/releases/download/personal-0.1.18-fork.3/AK-Code-0.1.18-fork.3-win32-x64.zip"
+                href="https://github.com/akshaynexus/akcode/releases/download/personal-1.0.0/AK-Code-1.0.0-win32-x64.zip"
                 >Windows x64</a
               >
             </div>
@@ -1027,12 +1167,12 @@
             <div class="dl-links">
               <a
                 class="dl-chip"
-                href="https://github.com/akshaynexus/akcode/releases/download/personal-0.1.18-fork.3/AK-Code-Nitro-0.1.18-fork.3-android.apk"
+                href="https://github.com/akshaynexus/akcode/releases/download/personal-1.0.0/AK-Code-Nitro-1.0.0-android.apk"
                 >AK Code Nitro APK</a
               >
               <a
                 class="dl-chip"
-                href="https://github.com/akshaynexus/akcode/releases/download/personal-0.1.18-fork.3/AK-Code-Preview-0.1.18-fork.3-android.apk"
+                href="https://github.com/akshaynexus/akcode/releases/download/personal-1.0.0/AK-Code-Preview-1.0.0-android.apk"
                 >AK Code Preview APK</a
               >
             </div>
@@ -1043,27 +1183,27 @@
             <div class="dl-links">
               <a
                 class="dl-chip"
-                href="https://github.com/akshaynexus/akcode/releases/download/personal-0.1.18-fork.3/t3-0.1.18-fork.3-linux-x64.tar.gz"
+                href="https://github.com/akshaynexus/akcode/releases/download/personal-1.0.0/t3-1.0.0-linux-x64.tar.gz"
                 >Linux CLI</a
               >
               <a
                 class="dl-chip"
-                href="https://github.com/akshaynexus/akcode/releases/download/personal-0.1.18-fork.3/akcode-cli-bin-0.1.18.fork.3-1-x86_64.pkg.tar.zst"
+                href="https://github.com/akshaynexus/akcode/releases/download/personal-1.0.0/akcode-cli-bin-1.0.0-1-x86_64.pkg.tar.zst"
                 >Arch CLI (.pkg.tar.zst)</a
               >
               <a
                 class="dl-chip"
-                href="https://github.com/akshaynexus/akcode/releases/download/personal-0.1.18-fork.3/t3-0.1.18-fork.3-darwin-arm64.tar.gz"
+                href="https://github.com/akshaynexus/akcode/releases/download/personal-1.0.0/t3-1.0.0-darwin-arm64.tar.gz"
                 >macOS arm64 CLI</a
               >
               <a
                 class="dl-chip"
-                href="https://github.com/akshaynexus/akcode/releases/download/personal-0.1.18-fork.3/t3-0.1.18-fork.3-win32-x64.zip"
+                href="https://github.com/akshaynexus/akcode/releases/download/personal-1.0.0/t3-1.0.0-win32-x64.zip"
                 >Windows CLI</a
               >
               <a
                 class="dl-chip"
-                href="https://github.com/akshaynexus/akcode/releases/download/personal-0.1.18-fork.3/AK-Code-0.1.18-fork.3-web.tar.gz"
+                href="https://github.com/akshaynexus/akcode/releases/download/personal-1.0.0/AK-Code-1.0.0-web.tar.gz"
                 >Web Bundle</a
               >
             </div>

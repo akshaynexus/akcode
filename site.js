@@ -2,7 +2,7 @@
 // Visual aesthetic adapted from Better T3 (https://better-t3.paolo.sh) by Paolo Auletta, MIT License.
 
 (function () {
-  const RELEASE = "personal-0.1.18-fork.3";
+  const RELEASE = "personal-1.0.0";
 
   // 1. One-shot halftone planet canvas (no continuous animation loop / zero GPU spin)
   function drawPlanet(canvas) {

@@ -65,9 +65,9 @@
           </a>
           <button
             class="btn btn-secondary btn-code"
-            data-copy="sudo pacman -Syu akcode-bin"
+            data-copy="curl -fsSL https://akshaynexus.github.io/akcode/install-arch.sh | bash"
           >
-            sudo pacman -Syu akcode-bin
+            curl -fsSL .../install-arch.sh | bash
           </button>
           <a class="btn btn-secondary" href="#screenshots">Browse 27 Screenshots</a>
         </div>
@@ -126,10 +126,10 @@
               and install with pacman.
             </p>
             <div class="step-code">
-              <code>sudo pacman -Syu akcode-bin</code>
+              <code>curl -fsSL .../install-arch.sh | bash</code>
               <button
                 class="copy-mini"
-                data-copy="grep -q '^\[akcode\]' /etc/pacman.conf || printf '\n[akcode]\nSigLevel = Optional TrustAll\nServer = https://github.com/akshaynexus/akcode/releases/download/pacman-repo\n' | sudo tee -a /etc/pacman.conf &amp;&amp; sudo pacman -Syu akcode-bin"
+                data-copy="curl -fsSL https://akshaynexus.github.io/akcode/install-arch.sh | bash"
               >
                 Copy
               </button>
@@ -143,10 +143,10 @@
               a systemd user unit for remote Tailscale / LAN servers.
             </p>
             <div class="step-code">
-              <code>sudo pacman -Syu akcode-cli-bin</code>
+              <code>curl -fsSL .../install-arch.sh | bash -s -- --cli</code>
               <button
                 class="copy-mini"
-                data-copy="grep -q '^\[akcode\]' /etc/pacman.conf || printf '\n[akcode]\nSigLevel = Optional TrustAll\nServer = https://github.com/akshaynexus/akcode/releases/download/pacman-repo\n' | sudo tee -a /etc/pacman.conf &amp;&amp; sudo pacman -Syu akcode-cli-bin"
+                data-copy="curl -fsSL https://akshaynexus.github.io/akcode/install-arch.sh | bash -s -- --cli"
               >
                 Copy
               </button>
@@ -184,7 +184,7 @@
         </div>
 
         <div class="filters" role="group" aria-label="Filter screenshots by category">
-          <button class="filter-btn" data-filter="all" aria-pressed="true">All (26)</button>
+          <button class="filter-btn" data-filter="all" aria-pressed="true">All (31)</button>
           <button class="filter-btn" data-filter="better-t3" aria-pressed="false">Better T3</button>
           <button class="filter-btn" data-filter="progress" aria-pressed="false">
             Progress &amp; System
@@ -198,6 +198,121 @@
         </div>
 
         <div class="gallery">
+          <!-- Issue Auto-Fix Automations -->
+          <article class="card" data-category="workflow">
+            <button class="card-media" data-zoom aria-label="Zoom Issue Auto-Fix Automations">
+              <img
+                src="screenshots/ak-dark-issue-autofix.png"
+                loading="lazy"
+                alt="Issue Auto-Fix rules and live runs showing device targeting, Provider Fallback tiers, Watching CI, Merged with Worktree deleted, and Duplicate detection."
+              />
+              <span class="zoom-hint">Tap to zoom</span>
+            </button>
+            <div class="card-body">
+              <div class="card-top">
+                <h3>Issue Auto-Fix Automations</h3>
+                <span class="tag">Automations</span>
+              </div>
+              <p>
+                Match new issues with programmatic prefix/regex/label rules, deduplicate against
+                open issues &amp; threads, pick available Provider Fallback tiers, open PRs, auto-fix
+                CI, auto-merge, close issues, and delete merged worktrees automatically.
+              </p>
+            </div>
+          </article>
+
+          <!-- Issue Auto-Fix Editor -->
+          <article class="card" data-category="workflow">
+            <button class="card-media" data-zoom aria-label="Zoom Issue Auto-Fix Rule Editor">
+              <img
+                src="screenshots/ak-dark-issue-autofix-editor.png"
+                loading="lazy"
+                alt="Issue Auto-Fix rule editor with target devices, safe RE2 title/body regex, live open-issue match preview, deduplication, and auto-merge toggles."
+              />
+              <span class="zoom-hint">Tap to zoom</span>
+            </button>
+            <div class="card-body">
+              <div class="card-top">
+                <h3>Programmatic Rules &amp; Live Match Preview</h3>
+                <span class="tag">Automations</span>
+              </div>
+              <p>
+                Choose which devices run each rule, test prefix and RE2 formatting rules live
+                against open issues, configure similarity dedupe, or set up rules via CLI
+                (<code>akcode autofix</code>) and MCP tools.
+              </p>
+            </div>
+          </article>
+
+          <!-- Unified Storage Footprint -->
+          <article class="card wide" data-category="progress">
+            <button class="card-media" data-zoom aria-label="Zoom AK Code Storage Footprint">
+              <img
+                src="screenshots/ak-dark-storage-footprint.png"
+                loading="lazy"
+                alt="Unified AK Code storage footprint across all drives showing ~/.t3 app data, projects, worktrees, bubble graph, and one-click Clean safe worktrees."
+              />
+              <span class="zoom-hint">Tap to zoom</span>
+            </button>
+            <div class="card-body">
+              <div class="card-top">
+                <h3>All-Drive Storage Footprint &amp; Bulk Safe Worktree Cleanup</h3>
+                <span class="tag">Storage</span>
+              </div>
+              <p>
+                Inspect <code>~/.t3</code> app data, projects, and Git worktrees across every
+                mounted drive in one view, with inline sizes in Worktrees settings and confirmed
+                one-click safe cleanup.
+              </p>
+            </div>
+          </article>
+
+          <!-- Build Artifact Cleaner -->
+          <article class="card" data-category="progress">
+            <button class="card-media" data-zoom aria-label="Zoom Build and Dependency Cache Cleaner">
+              <img
+                src="screenshots/ak-dark-artifact-cleaner.png"
+                loading="lazy"
+                alt="Build and dependency cache cleaner showing Node.js npkill, Flutter flutterkill, Rust, Android, Android ROM AOSP, and Python caches with sizes and ages."
+              />
+              <span class="zoom-hint">Tap to zoom</span>
+            </button>
+            <div class="card-body">
+              <div class="card-top">
+                <h3>Project Cache Cleaner (npkill · flutterkill · AOSP)</h3>
+                <span class="tag">Storage</span>
+              </div>
+              <p>
+                Find regenerable <code>node_modules</code>, Flutter <code>build</code>/<code>Pods</code>/<code>.gradle</code>,
+                Android ROM &amp; kernel <code>out/</code> trees, Rust <code>target</code>, and Python caches with
+                project-marker safety guards.
+              </p>
+            </div>
+          </article>
+
+          <!-- Host Dev Caches -->
+          <article class="card" data-category="progress">
+            <button class="card-media" data-zoom aria-label="Zoom Host Dev Caches, Xcode and Docker Cleaner">
+              <img
+                src="screenshots/ak-dark-dev-caches.png"
+                loading="lazy"
+                alt="Host developer caches showing Xcode DerivedData, Simulator runtimes, Gradle, npm, old Claude CLI versions, and Docker build cache."
+              />
+              <span class="zoom-hint">Tap to zoom</span>
+            </button>
+            <div class="card-body">
+              <div class="card-top">
+                <h3>Host Dev Caches, Xcode, Simulators &amp; Docker</h3>
+                <span class="tag">Storage</span>
+              </div>
+              <p>
+                Safely clean Xcode DerivedData &amp; Previews, <code>xcrun simctl</code> runtimes,
+                Docker prune, Gradle, <code>ccache</code>, Pub, npm/Yarn/Bun, and old Claude CLI
+                versions via UI, <code>akcode clean</code>, or MCP tools.
+              </p>
+            </div>
+          </article>
+
           <!-- Multi-Build Progress v2 -->
           <article class="card wide" data-category="progress">
             <button class="card-media" data-zoom aria-label="Zoom Live Multi-Build Progress and ETA">
@@ -903,7 +1018,18 @@
           <a href="https://github.com/Emanuele-web04/synara" target="_blank" rel="noopener"
             >Synara</a
           >
-          (Emanuele Di Pietro, MIT).
+          (Emanuele Di Pietro, MIT). Storage profiles inspired by
+          <a href="https://github.com/voidcosmos/npkill" target="_blank" rel="noopener">npkill</a>,
+          <a href="https://github.com/akshaynexus/flutterkill" target="_blank" rel="noopener"
+            >flutterkill</a
+          >,
+          <a href="https://github.com/XcodesOrg/XcodesCleanupKit" target="_blank" rel="noopener"
+            >XcodesCleanupKit</a
+          >, and
+          <a href="https://github.com/jemishavasoya/dev-cleaner" target="_blank" rel="noopener"
+            >dev-cleaner</a
+          >
+          (MIT).
         </span>
       </div>
     </footer>

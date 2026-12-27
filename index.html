@@ -112,18 +112,19 @@
           <h2>Switch in seconds.<br />Zero data duplication.</h2>
           <p>
             Packaged AK Code builds open your existing <code>~/.t3/userdata</code> and
-            <code>t3code-v2</code> profile in place with desktop auto-updates disabled, so you can
-            switch back to upstream T3 Code any time.
+            <code>t3code-v2</code> profile in place with in-app updates pointing to
+            <code>akshaynexus/akcode</code> and automatic Arch Linux <code>[akcode]</code> Pacman
+            repo migration.
           </p>
         </div>
         <ol class="steps-grid">
           <li class="step-card">
             <span class="step-num">1</span>
-            <h3>Desktop (macOS, Linux, Windows)</h3>
+            <h3>CachyOS / Arch Linux &amp; Desktop</h3>
             <p>
-              Quit T3 Code and download the DMG, AppImage, or Windows ZIP — or add the self-hosted
-              <code>[akcode]</code> Arch Pacman repo (<code>releases/download/pacman-repo</code>)
-              and install with pacman.
+              Quit T3 Code and run the one-liner on CachyOS/Arch to add the <code>[akcode]</code>
+              Pacman repo and auto-migrate to <code>akcode-cli-bin</code> + <code>akcode-bin</code>
+              (or grab the macOS DMG, AppImage, or Windows ZIP).
             </p>
             <div class="step-code">
               <code>curl -fsSL .../install-arch.sh | bash</code>
@@ -156,9 +157,10 @@
             <span class="step-num">3</span>
             <h3>Android Preview &amp; Nitro UI</h3>
             <p>
-              Install side-by-side with T3 Code, open
-              <strong>Settings → System → Migration Wizard</strong> on desktop, and scan one QR to
-              re-pair every direct/Tailscale host.
+              Install side-by-side with T3 Code. <strong>T3 Connect</strong> hosts reconnect
+              automatically with no re-pairing; for <strong>Tailscale / LAN</strong> hosts, open
+              <strong>Settings → System → Migration Wizard</strong> on desktop and scan one QR to
+              re-link every host at once.
             </p>
             <div class="step-code">
               <code>AK-Code-Nitro / Preview APK</code>
@@ -184,7 +186,7 @@
         </div>
 
         <div class="filters" role="group" aria-label="Filter screenshots by category">
-          <button class="filter-btn" data-filter="all" aria-pressed="true">All (31)</button>
+          <button class="filter-btn" data-filter="all" aria-pressed="true">All (35)</button>
           <button class="filter-btn" data-filter="better-t3" aria-pressed="false">Better T3</button>
           <button class="filter-btn" data-filter="progress" aria-pressed="false">
             Progress &amp; System
@@ -198,6 +200,97 @@
         </div>
 
         <div class="gallery">
+          <!-- Environment Doctor -->
+          <article class="card" data-category="progress">
+            <button class="card-media" data-zoom aria-label="Zoom Environment Doctor">
+              <img
+                src="screenshots/ak-dark-environment-doctor.png"
+                loading="lazy"
+                alt="Environment Doctor showing 78% health score across agent CLIs, Git, GitHub CLI, Tailscale, ADB, and Node.js with copyable auth commands and one-click fixes."
+              />
+              <span class="zoom-hint">Tap to zoom</span>
+            </button>
+            <div class="card-body">
+              <div class="card-top">
+                <h3>Environment Doctor (akcode doctor)</h3>
+                <span class="tag">Diagnostics</span>
+              </div>
+              <p>
+                One-click diagnostics for agent CLIs, auth status, Git/gh/glab, Tailscale, Android
+                SDK/Xcode, and runtime health across Web, Desktop, Mobile, Nitro, CLI, and MCP.
+              </p>
+            </div>
+          </article>
+
+          <!-- Live Listening Ports -->
+          <article class="card" data-category="workflow">
+            <button class="card-media" data-zoom aria-label="Zoom Live Listening Ports">
+              <img
+                src="screenshots/ak-dark-live-ports.png"
+                loading="lazy"
+                alt="Live Listening Ports panel showing Next.js on :3000, Vite on :5173, Flask on :8000, and node on :8080 grouped by thread/worktree with Open Preview, Copy URL, and Kill actions."
+              />
+              <span class="zoom-hint">Tap to zoom</span>
+            </button>
+            <div class="card-body">
+              <div class="card-top">
+                <h3>Live Listening Ports &amp; SecuritySurface</h3>
+                <span class="tag">Orca</span>
+              </div>
+              <p>
+                Auto-detect local dev servers opened by worktrees and terminals with one-click Open
+                Preview, Copy URL, and confirmed Kill Port backed by un-themeable high-contrast
+                <code>SecuritySurface</code> trust prompts.
+              </p>
+            </div>
+          </article>
+
+          <!-- External CLI Session Importer -->
+          <article class="card" data-category="workflow">
+            <button class="card-media" data-zoom aria-label="Zoom External CLI Session Importer">
+              <img
+                src="screenshots/ak-dark-session-import.png"
+                loading="lazy"
+                alt="External CLI Session Importer listing Claude Code, Codex, and OpenCode terminal sessions with message counts, models, folders, and one-click Import."
+              />
+              <span class="zoom-hint">Tap to zoom</span>
+            </button>
+            <div class="card-body">
+              <div class="card-top">
+                <h3>External CLI Session Importer</h3>
+                <span class="tag">Import</span>
+              </div>
+              <p>
+                Pull existing Claude Code, Codex, and OpenCode terminal sessions straight into AK
+                Code threads with automatic project folder matching across all clients and
+                <code>akcode import-session</code>.
+              </p>
+            </div>
+          </article>
+
+          <!-- AI Memory Viewer & Editor -->
+          <article class="card" data-category="workflow">
+            <button class="card-media" data-zoom aria-label="Zoom AI Memory Viewer and Editor">
+              <img
+                src="screenshots/ak-dark-ai-memory.png"
+                loading="lazy"
+                alt="AI Memory Viewer showing project and global memory files across Claude, Codex, Antigravity, AGENTS.md, and GEMINI.md with search and inline editing."
+              />
+              <span class="zoom-hint">Tap to zoom</span>
+            </button>
+            <div class="card-body">
+              <div class="card-top">
+                <h3>AI Memory Viewer &amp; AI CLI Cache Cleanup</h3>
+                <span class="tag">Memory</span>
+              </div>
+              <p>
+                Browse, preview, edit, and clean up Claude, Codex, Antigravity, OpenCode, and
+                project instruction memories (<code>AGENTS.md</code>, <code>CLAUDE.md</code>,
+                <code>GEMINI.md</code>) plus AI CLI caches under Storage.
+              </p>
+            </div>
+          </article>
+
           <!-- Issue Auto-Fix Automations -->
           <article class="card" data-category="workflow">
             <button class="card-media" data-zoom aria-label="Zoom Issue Auto-Fix Automations">
@@ -1018,7 +1111,9 @@
           <a href="https://github.com/Emanuele-web04/synara" target="_blank" rel="noopener"
             >Synara</a
           >
-          (Emanuele Di Pietro, MIT). Storage profiles inspired by
+          (Emanuele Di Pietro, MIT), and
+          <a href="https://github.com/stablyai/orca" target="_blank" rel="noopener">Orca</a>
+          (Stably AI, MIT). Storage profiles inspired by
           <a href="https://github.com/voidcosmos/npkill" target="_blank" rel="noopener">npkill</a>,
           <a href="https://github.com/akshaynexus/flutterkill" target="_blank" rel="noopener"
             >flutterkill</a

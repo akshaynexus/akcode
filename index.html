@@ -63,8 +63,11 @@
           >
             Download Latest
           </a>
-          <button class="btn btn-secondary btn-code" data-copy="paru -S akcode-bin">
-            paru -S akcode-bin
+          <button
+            class="btn btn-secondary btn-code"
+            data-copy="sudo pacman -Syu akcode-bin"
+          >
+            sudo pacman -Syu akcode-bin
           </button>
           <a class="btn btn-secondary" href="#screenshots">Browse 27 Screenshots</a>
         </div>
@@ -118,12 +121,18 @@
             <span class="step-num">1</span>
             <h3>Desktop (macOS, Linux, Windows)</h3>
             <p>
-              Quit T3 Code, download the latest DMG, AppImage, or Windows ZIP — or install directly
-              on Arch Linux / CachyOS from AUR.
+              Quit T3 Code and download the DMG, AppImage, or Windows ZIP — or add the self-hosted
+              <code>[akcode]</code> Arch Pacman repo (<code>releases/download/pacman-repo</code>)
+              and install with pacman.
             </p>
             <div class="step-code">
-              <code>paru -S akcode-bin</code>
-              <button class="copy-mini" data-copy="paru -S akcode-bin">Copy</button>
+              <code>sudo pacman -Syu akcode-bin</code>
+              <button
+                class="copy-mini"
+                data-copy="grep -q '^\[akcode\]' /etc/pacman.conf || printf '\n[akcode]\nSigLevel = Optional TrustAll\nServer = https://github.com/akshaynexus/akcode/releases/download/pacman-repo\n' | sudo tee -a /etc/pacman.conf &amp;&amp; sudo pacman -Syu akcode-bin"
+              >
+                Copy
+              </button>
             </div>
           </li>
           <li class="step-card">
@@ -134,8 +143,13 @@
               a systemd user unit for remote Tailscale / LAN servers.
             </p>
             <div class="step-code">
-              <code>paru -S akcode-cli-bin</code>
-              <button class="copy-mini" data-copy="paru -S akcode-cli-bin">Copy</button>
+              <code>sudo pacman -Syu akcode-cli-bin</code>
+              <button
+                class="copy-mini"
+                data-copy="grep -q '^\[akcode\]' /etc/pacman.conf || printf '\n[akcode]\nSigLevel = Optional TrustAll\nServer = https://github.com/akshaynexus/akcode/releases/download/pacman-repo\n' | sudo tee -a /etc/pacman.conf &amp;&amp; sudo pacman -Syu akcode-cli-bin"
+              >
+                Copy
+              </button>
             </div>
           </li>
           <li class="step-card">
@@ -786,6 +800,11 @@
               >
               <a
                 class="dl-chip"
+                href="https://github.com/akshaynexus/akcode/releases/download/personal-0.1.18-fork.3/akcode-bin-0.1.18.fork.3-1-x86_64.pkg.tar.zst"
+                >Arch Desktop (.pkg.tar.zst)</a
+              >
+              <a
+                class="dl-chip"
                 href="https://github.com/akshaynexus/akcode/releases/download/personal-0.1.18-fork.3/AK-Code-0.1.18-fork.3-win32-x64.zip"
                 >Windows x64</a
               >
@@ -818,6 +837,11 @@
                 class="dl-chip"
                 href="https://github.com/akshaynexus/akcode/releases/download/personal-0.1.18-fork.3/t3-0.1.18-fork.3-linux-x64.tar.gz"
                 >Linux CLI</a
+              >
+              <a
+                class="dl-chip"
+                href="https://github.com/akshaynexus/akcode/releases/download/personal-0.1.18-fork.3/akcode-cli-bin-0.1.18.fork.3-1-x86_64.pkg.tar.zst"
+                >Arch CLI (.pkg.tar.zst)</a
               >
               <a
                 class="dl-chip"

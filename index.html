@@ -1,0 +1,909 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>AK Code — Power-User Fork of T3 Code</title>
+    <meta
+      name="description"
+      content="AK Code is an unofficial, backwards-compatible fork of T3 Code with multi-provider /swarm orchestration, live multi-build progress &amp; ETA telemetry, pooled usage forecasts, Point &amp; Comment, drag-and-drop references, Infinity canvas, and btop system monitoring across Web, Desktop, and Mobile."
+    />
+    <meta name="theme-color" content="#060709" />
+    <link rel="canonical" href="https://akshaynexus.github.io/akcode/" />
+    <link rel="icon" href="assets/logo.png" />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://akshaynexus.github.io/akcode/" />
+    <meta property="og:title" content="AK Code — Power-User Fork of T3 Code" />
+    <meta
+      property="og:description"
+      content="Backwards-compatible fork of T3 Code across Web, Desktop, Android Preview, Nitro UI, and CLI. Same ~/.t3 data, way more power."
+    />
+    <meta
+      property="og:image"
+      content="https://akshaynexus.github.io/akcode/screenshots/akcode-home.png"
+    />
+    <link rel="stylesheet" href="site.css" />
+  </head>
+  <body>
+    <nav class="topbar" aria-label="Primary">
+      <div class="wrap topbar-inner">
+        <a class="nav-brand" href="#top">
+          <img src="assets/logo.png" width="26" height="26" alt="AK Code logo" />
+          <span>AK Code</span>
+        </a>
+        <div class="nav-links">
+          <a href="#install">Install</a>
+          <a href="#screenshots">Screenshots</a>
+          <a class="hide-sm" href="#downloads">Downloads</a>
+          <a href="https://github.com/akshaynexus/akcode" target="_blank" rel="noopener">GitHub</a>
+        </div>
+      </div>
+    </nav>
+
+    <header class="hero" id="top">
+      <canvas class="planet" data-top="0.44" aria-hidden="true"></canvas>
+      <div class="lead">
+        <div class="brand-pill">
+          <img src="assets/logo.png" width="24" height="24" alt="" />
+          <span>AK Code · <strong data-release>personal-0.1.18-fork.3</strong></span>
+        </div>
+        <h1>More power.<br />Same ~/.t3 data.</h1>
+        <p>
+          An unofficial, backwards-compatible personal fork of <b>T3 Code</b> across Web, Desktop,
+          Android Preview, Nitro UI, and CLI. Multi-provider <b>/swarm</b>, live multi-build
+          <b>Progress &amp; ETA</b>, pooled usage forecasts, <b>Point &amp; Comment</b>, unified
+          drag-and-drop, and <b>btop</b> system monitoring.
+        </p>
+        <div class="cta">
+          <a
+            class="btn btn-primary"
+            href="https://github.com/akshaynexus/akcode/releases/latest"
+            target="_blank"
+            rel="noopener"
+          >
+            Download Latest
+          </a>
+          <button class="btn btn-secondary btn-code" data-copy="paru -S akcode-bin">
+            paru -S akcode-bin
+          </button>
+          <a class="btn btn-secondary" href="#screenshots">Browse 27 Screenshots</a>
+        </div>
+        <div class="hero-sublinks">
+          <a href="https://github.com/akshaynexus/akcode" target="_blank" rel="noopener"
+            >akshaynexus/akcode</a
+          >
+          <span>·</span>
+          <a
+            href="https://github.com/akshaynexus/akcode/blob/main/docs/AKCODE.md"
+            target="_blank"
+            rel="noopener"
+            >Full Feature Guide</a
+          >
+          <span>·</span>
+          <a href="https://github.com/akshaynexus/akcode-progress" target="_blank" rel="noopener"
+            >akcode-progress (Rust)</a
+          >
+        </div>
+      </div>
+
+      <div class="shot">
+        <div class="win">
+          <div class="win-bar" aria-hidden="true">
+            <i></i><i></i><i></i>
+            <span>AK Code — tap to zoom</span>
+          </div>
+          <img
+            src="screenshots/akcode-home.png"
+            data-zoom
+            data-title="AK Code Workspace Home"
+            fetchpriority="high"
+            alt="AK Code workspace home screen in dark mode with multi-provider agents, sidebar, and system tools."
+          />
+        </div>
+      </div>
+    </header>
+
+    <main>
+      <section class="sec wrap" id="install">
+        <div class="sec-head">
+          <h2>Switch in seconds.<br />Zero data duplication.</h2>
+          <p>
+            Packaged AK Code builds open your existing <code>~/.t3/userdata</code> and
+            <code>t3code-v2</code> profile in place with desktop auto-updates disabled, so you can
+            switch back to upstream T3 Code any time.
+          </p>
+        </div>
+        <ol class="steps-grid">
+          <li class="step-card">
+            <span class="step-num">1</span>
+            <h3>Desktop (macOS, Linux, Windows)</h3>
+            <p>
+              Quit T3 Code, download the latest DMG, AppImage, or Windows ZIP — or install directly
+              on Arch Linux / CachyOS from AUR.
+            </p>
+            <div class="step-code">
+              <code>paru -S akcode-bin</code>
+              <button class="copy-mini" data-copy="paru -S akcode-bin">Copy</button>
+            </div>
+          </li>
+          <li class="step-card">
+            <span class="step-num">2</span>
+            <h3>Headless Linux CLI &amp; Service</h3>
+            <p>
+              Use <code>akcode</code> as the primary CLI (keeping <code>t3</code> as an alias) with
+              a systemd user unit for remote Tailscale / LAN servers.
+            </p>
+            <div class="step-code">
+              <code>paru -S akcode-cli-bin</code>
+              <button class="copy-mini" data-copy="paru -S akcode-cli-bin">Copy</button>
+            </div>
+          </li>
+          <li class="step-card">
+            <span class="step-num">3</span>
+            <h3>Android Preview &amp; Nitro UI</h3>
+            <p>
+              Install side-by-side with T3 Code, open
+              <strong>Settings → System → Migration Wizard</strong> on desktop, and scan one QR to
+              re-pair every direct/Tailscale host.
+            </p>
+            <div class="step-code">
+              <code>AK-Code-Nitro / Preview APK</code>
+              <a
+                class="copy-mini"
+                href="https://github.com/akshaynexus/akcode/releases/latest"
+                target="_blank"
+                rel="noopener"
+                >Get APK</a
+              >
+            </div>
+          </li>
+        </ol>
+      </section>
+
+      <section class="sec wrap" id="screenshots">
+        <div class="sec-head">
+          <h2>Every feature, in dark mode.</h2>
+          <p>
+            Tap any screenshot to zoom fullscreen (swipe or use arrow keys to browse). All captures
+            come from isolated dev profiles with mock data.
+          </p>
+        </div>
+
+        <div class="filters" role="group" aria-label="Filter screenshots by category">
+          <button class="filter-btn" data-filter="all" aria-pressed="true">All (26)</button>
+          <button class="filter-btn" data-filter="better-t3" aria-pressed="false">Better T3</button>
+          <button class="filter-btn" data-filter="progress" aria-pressed="false">
+            Progress &amp; System
+          </button>
+          <button class="filter-btn" data-filter="synara" aria-pressed="false">
+            Swarms &amp; Synara
+          </button>
+          <button class="filter-btn" data-filter="workflow" aria-pressed="false">
+            Workflow &amp; Tools
+          </button>
+        </div>
+
+        <div class="gallery">
+          <!-- Multi-Build Progress v2 -->
+          <article class="card wide" data-category="progress">
+            <button class="card-media" data-zoom aria-label="Zoom Live Multi-Build Progress and ETA">
+              <img
+                src="screenshots/ak-dark-progress-eta.png"
+                loading="lazy"
+                alt="Expanded multi-build and multi-lane progress overview showing concurrent Android ROM and AK Code Release lanes with live ETAs, CPU %, RAM, Peak RAM, Disk I/O, and thread counts."
+              />
+              <span class="zoom-hint">Tap to zoom</span>
+            </button>
+            <div class="card-body">
+              <div class="card-top">
+                <h3>Multi-Build &amp; Multi-Lane Progress + System Resources</h3>
+                <span class="tag">Progress v2</span>
+              </div>
+              <p>
+                Track concurrent builds and parallel lanes (<code>oneios-tool</code>, Android ROM
+                Ninja, <code>git</code>, <code>curl</code>, <code>wget</code>, <code>rsync</code>)
+                with per-lane ETAs, live CPU %, RSS &amp; Peak RAM, Disk I/O, and process/thread
+                counts across Web, Desktop, and Mobile.
+              </p>
+            </div>
+          </article>
+
+          <!-- Better T3 Usage & Calendar -->
+          <article class="card" data-category="better-t3">
+            <button class="card-media" data-zoom aria-label="Zoom Usage Pooled Quota Forecast">
+              <img
+                src="screenshots/ak-better-usage.png"
+                loading="lazy"
+                alt="Pooled quota forecast chart and segmented even-pace limit bars for Claude and Codex accounts."
+              />
+              <span class="zoom-hint">Zoom</span>
+            </button>
+            <div class="card-body">
+              <div class="card-top">
+                <h3>Pooled Quota Forecasts &amp; Even-Pace Bars</h3>
+                <span class="tag">Better T3</span>
+              </div>
+              <p>
+                Segmented limit bars with remaining %, reset countdowns, and even-pace lines, plus
+                multi-account burn rate/hour and projected depletion across all clients.
+              </p>
+            </div>
+          </article>
+
+          <article class="card" data-category="better-t3">
+            <button class="card-media" data-zoom aria-label="Zoom Usage Custom Date Range Picker">
+              <img
+                src="screenshots/ak-better-usage-calendar.png"
+                loading="lazy"
+                alt="Usage page custom calendar date-range picker and per-model cost and token breakdown."
+              />
+              <span class="zoom-hint">Zoom</span>
+            </button>
+            <div class="card-body">
+              <div class="card-top">
+                <h3>Custom Date-Range Picker &amp; Cost Breakdown</h3>
+                <span class="tag">Better T3</span>
+              </div>
+              <p>
+                Pick presets or any custom calendar span to inspect cache savings, token types, and
+                per-model / per-day breakdowns on Web, Desktop, and Mobile.
+              </p>
+            </div>
+          </article>
+
+          <!-- Better T3 Point & Comment + Drag & Drop -->
+          <article class="card" data-category="better-t3">
+            <button class="card-media" data-zoom aria-label="Zoom Point and Comment">
+              <img
+                src="screenshots/ak-better-point-comment.png"
+                loading="lazy"
+                alt="Point and Comment selection box drawn around a dashboard card with an inline comment popover."
+              />
+              <span class="zoom-hint">Zoom</span>
+            </button>
+            <div class="card-body">
+              <div class="card-top">
+                <h3>Point &amp; Comment (<code>Alt+Mod+C</code>)</h3>
+                <span class="tag">Better T3</span>
+              </div>
+              <p>
+                Draw a box on images, PDFs, videos, or HTML previews to capture an annotated crop +
+                exact coordinates and attach or send directly — with touch region selection on
+                mobile.
+              </p>
+            </div>
+          </article>
+
+          <article class="card" data-category="better-t3">
+            <button class="card-media" data-zoom aria-label="Zoom Unified Drag and Drop">
+              <img
+                src="screenshots/ak-better-drag-drop.png"
+                loading="lazy"
+                alt="Dragging an issue chip over the composer with Drop to add to your message overlay."
+              />
+              <span class="zoom-hint">Zoom</span>
+            </button>
+            <div class="card-body">
+              <div class="card-top">
+                <h3>Unified Drag &amp; Drop References</h3>
+                <span class="tag">Better T3</span>
+              </div>
+              <p>
+                Drag any visible file, chat, subagent, PR, issue, or tab into any composer (main or
+                pop-out window), plus touch <strong>Reference in message</strong> actions on mobile.
+              </p>
+            </div>
+          </article>
+
+          <!-- Better T3 One Answer -->
+          <article class="card" data-category="better-t3">
+            <button class="card-media" data-zoom aria-label="Zoom One-Answer Timeline Folding">
+              <img
+                src="screenshots/ak-better-one-answer.png"
+                loading="lazy"
+                alt="One-Answer collapsed and expanded updates bar folding intermediate agent wakes above the final reply."
+              />
+              <span class="zoom-hint">Zoom</span>
+            </button>
+            <div class="card-body">
+              <div class="card-top">
+                <h3>One-Answer Timeline Folding &amp; Voice Guard</h3>
+                <span class="tag">Better T3</span>
+              </div>
+              <p>
+                Folds multi-wake intermediate agent replies into one expandable line above the final
+                answer, confirms before discarding ≥10s dictation, and badges hidden attention
+                threads.
+              </p>
+            </div>
+          </article>
+
+          <!-- Synara /swarm -->
+          <article class="card" data-category="synara">
+            <button class="card-media" data-zoom aria-label="Zoom /swarm Parallel Agent Swarms">
+              <img
+                src="screenshots/ak-dark-swarm.png"
+                loading="lazy"
+                alt="Multi-provider /swarm panel showing completed probe task, parallel Claude and Codex workers, and cross-provider verifier."
+              />
+              <span class="zoom-hint">Zoom</span>
+            </button>
+            <div class="card-body">
+              <div class="card-top">
+                <h3><code>/swarm</code> Multi-Provider Agent Swarms</h3>
+                <span class="tag">Synara</span>
+              </div>
+              <p>
+                Plans up to 100 tasks across providers, runs probe tasks first, isolates Git
+                worktrees per worker, enforces usage ceilings, and runs cross-provider diff
+                verification.
+              </p>
+            </div>
+          </article>
+
+          <!-- Synara Infinity & Bubble Storage -->
+          <article class="card" data-category="synara">
+            <button class="card-media" data-zoom aria-label="Zoom AK Code Infinity Spatial Canvas">
+              <img
+                src="screenshots/ak-dark-infinity.png"
+                loading="lazy"
+                alt="AK Code Infinity spatial canvas displaying three live thread panes side-by-side with zoom controls and a minimap."
+              />
+              <span class="zoom-hint">Zoom</span>
+            </button>
+            <div class="card-body">
+              <div class="card-top">
+                <h3>AK Code Infinity Spatial Canvas (<code>/infinity</code>)</h3>
+                <span class="tag">Synara</span>
+              </div>
+              <p>
+                Arrange live agent threads side-by-side on a zoomable spatial canvas with a minimap,
+                saved layouts per device, and quick replies to the focused pane.
+              </p>
+            </div>
+          </article>
+
+          <article class="card" data-category="synara progress">
+            <button class="card-media" data-zoom aria-label="Zoom Bubble Storage Graph">
+              <img
+                src="screenshots/ak-dark-storage-graph.png"
+                loading="lazy"
+                alt="Zoomable Worktree Space bubble storage graph color-coding Safe to clean, Unsaved, and Idle worktrees."
+              />
+              <span class="zoom-hint">Zoom</span>
+            </button>
+            <div class="card-body">
+              <div class="card-top">
+                <h3>Zoomable Worktree Space Bubble Graph</h3>
+                <span class="tag">Synara</span>
+              </div>
+              <p>
+                Visualize project and Git worktree disk usage at a glance, color-coded by Safe to
+                clean, Unsaved, and Idle with confirmation before cleanup.
+              </p>
+            </div>
+          </article>
+
+          <!-- Recent Issues Focus & Watch Gates -->
+          <article class="card" data-category="workflow">
+            <button class="card-media" data-zoom aria-label="Zoom Recent-Threads Issues Focus">
+              <img
+                src="screenshots/ak-dark-issues-focus.png"
+                loading="lazy"
+                alt="Issues view focused on Recent threads (20) with two issues checked and the Fix 2 issues in new thread button."
+              />
+              <span class="zoom-hint">Zoom</span>
+            </button>
+            <div class="card-body">
+              <div class="card-top">
+                <h3>Recent-Threads Issues Focus &amp; Batch Fix</h3>
+                <span class="tag">AK Code</span>
+              </div>
+              <p>
+                Focuses Issues &amp; PRs on your last 20 (or 10) recent threads by default, with
+                multi-select <strong>Fix N issues in new thread</strong> linked to issues &amp; PRs.
+              </p>
+            </div>
+          </article>
+
+          <article class="card" data-category="synara workflow">
+            <button
+              class="card-media"
+              data-zoom
+              aria-label="Zoom PR Auto-Fix CI and Zero-Token Watch Gates"
+            >
+              <img
+                src="screenshots/ak-dark-watch-gates.png"
+                loading="lazy"
+                alt="Linked pull request with Auto-fix CI 1/3 badge and a Scheduled task zero-token Watch gate set to PR checks."
+              />
+              <span class="zoom-hint">Zoom</span>
+            </button>
+            <div class="card-body">
+              <div class="card-top">
+                <h3>PR Auto-Fix CI &amp; Zero-Token Watch Gates</h3>
+                <span class="tag">Synara</span>
+              </div>
+              <p>
+                Opt-in per-PR CI auto-fix (3-attempt guard) and deterministic scheduled watch gates
+                (<code>pr-checks</code>, <code>branch-head</code>, URL) that spend zero tokens while
+                idle.
+              </p>
+            </div>
+          </article>
+
+          <!-- Mermaid, Hyprland Blur, Quick Chat -->
+          <article class="card" data-category="synara">
+            <button class="card-media" data-zoom aria-label="Zoom Fullscreen Mermaid Viewer">
+              <img
+                src="screenshots/ak-dark-mermaid.png"
+                loading="lazy"
+                alt="Fullscreen zoomable Mermaid architecture flowchart at 125% zoom with fit and Show code toolbar."
+              />
+              <span class="zoom-hint">Zoom</span>
+            </button>
+            <div class="card-body">
+              <div class="card-top">
+                <h3>Fullscreen Zoomable Mermaid Viewer</h3>
+                <span class="tag">Synara</span>
+              </div>
+              <p>
+                Expand any Mermaid diagram into a dark-mode zoomable viewer with source toggle on
+                Web, Desktop, and native Pele rendering on Mobile.
+              </p>
+            </div>
+          </article>
+
+          <article class="card" data-category="synara">
+            <button class="card-media" data-zoom aria-label="Zoom Hyprland Blur and Window Controls">
+              <img
+                src="screenshots/ak-dark-appearance-blur.png"
+                loading="lazy"
+                alt="Settings Appearance panel showing Translucent window toggle, Glass opacity slider, and Linux native window controls."
+              />
+              <span class="zoom-hint">Zoom</span>
+            </button>
+            <div class="card-body">
+              <div class="card-top">
+                <h3>Hyprland Window Controls &amp; Compositor Blur</h3>
+                <span class="tag">Synara</span>
+              </div>
+              <p>
+                Native <code>hyprctl</code> minimize/maximize, GNOME/KDE button layouts, and
+                persistent translucent compositor blur / macOS vibrancy controls.
+              </p>
+            </div>
+          </article>
+
+          <article class="card" data-category="synara">
+            <button class="card-media" data-zoom aria-label="Zoom Quick Chat, Notch and Keep Awake">
+              <img
+                src="screenshots/ak-dark-quick-chat.png"
+                loading="lazy"
+                alt="Desktop settings showing Global Quick Chat Shift+Cmd+Space shortcut, macOS Notch island toggle, and Keep awake on AC power."
+              />
+              <span class="zoom-hint">Zoom</span>
+            </button>
+            <div class="card-body">
+              <div class="card-top">
+                <h3>Quick Chat, macOS Notch Island &amp; Keep Awake</h3>
+                <span class="tag">Synara</span>
+              </div>
+              <p>
+                Global Quick Chat shortcut (<code>Shift+Cmd+Space</code>), native Swift macOS Notch
+                Island, and AC-power Keep Awake while agents or remote sessions run.
+              </p>
+            </div>
+          </article>
+
+          <!-- System Performance btop -->
+          <article class="card" data-category="progress">
+            <button class="card-media" data-zoom aria-label="Zoom btop System Performance CPU">
+              <img
+                src="screenshots/akcode-btop-top.png"
+                loading="lazy"
+                alt="Live btop-style System Performance monitor showing 32-core CPU grid, sparkline, memory, swap, network, and disk I/O."
+              />
+              <span class="zoom-hint">Zoom</span>
+            </button>
+            <div class="card-body">
+              <div class="card-top">
+                <h3>Live btop-Style System Monitor (<code>/system</code>)</h3>
+                <span class="tag">AK Code</span>
+              </div>
+              <p>
+                Per-core CPU grids, live sparklines, memory/swap bars, and real-time network &amp;
+                disk throughput with configurable <code>1s–15s</code> refresh.
+              </p>
+            </div>
+          </article>
+
+          <article class="card" data-category="progress">
+            <button class="card-media" data-zoom aria-label="Zoom Multi-GPU and Processes">
+              <img
+                src="screenshots/akcode-btop-gpu-procs.png"
+                loading="lazy"
+                alt="Multi-GPU telemetry cards for AMD Radeon and NVIDIA GPUs alongside sortable live processes."
+              />
+              <span class="zoom-hint">Zoom</span>
+            </button>
+            <div class="card-body">
+              <div class="card-top">
+                <h3>Multi-GPU Telemetry &amp; Live Processes</h3>
+                <span class="tag">AK Code</span>
+              </div>
+              <p>
+                Simultaneous AMD Radeon &amp; NVIDIA GPU metrics (utilization, VRAM, temp, power,
+                fan, clocks) plus sortable live CPU/memory process lists.
+              </p>
+            </div>
+          </article>
+
+          <article class="card" data-category="progress">
+            <button class="card-media" data-zoom aria-label="Zoom Bottom-Right System Icon">
+              <img
+                src="screenshots/akcode-bottom-right-icon.png"
+                loading="lazy"
+                alt="Bottom-right status bar System Performance icon and sidebar utility icon."
+              />
+              <span class="zoom-hint">Zoom</span>
+            </button>
+            <div class="card-body">
+              <div class="card-top">
+                <h3>One-Click System Monitor &amp; Status Access</h3>
+                <span class="tag">AK Code</span>
+              </div>
+              <p>
+                Jump directly into <code>/system</code> from the bottom-right utility icon or
+                sidebar, with lightweight host load right inside Thread Details.
+              </p>
+            </div>
+          </article>
+
+          <article class="card" data-category="progress">
+            <button class="card-media" data-zoom aria-label="Zoom Settings System View">
+              <img
+                src="screenshots/akcode-settings-system.png"
+                loading="lazy"
+                alt="Settings System view with configurable refresh interval, mounted disks, and migration options."
+              />
+              <span class="zoom-hint">Zoom</span>
+            </button>
+            <div class="card-body">
+              <div class="card-top">
+                <h3>Settings → System Controls</h3>
+                <span class="tag">AK Code</span>
+              </div>
+              <p>
+                Configure live monitoring cadence, inspect mounted drives, install shell progress
+                hooks, and launch the Migration Wizard from one page.
+              </p>
+            </div>
+          </article>
+
+          <!-- Migration Wizard & QR -->
+          <article class="card" data-category="workflow">
+            <button class="card-media" data-zoom aria-label="Zoom Migration Wizard Step 1">
+              <img
+                src="screenshots/akcode-wizard-step1.png"
+                loading="lazy"
+                alt="All-in-One Migration Wizard step 1 for switching to AK Code, GNOME launcher install, and opt-in data directory relocation."
+              />
+              <span class="zoom-hint">Zoom</span>
+            </button>
+            <div class="card-body">
+              <div class="card-top">
+                <h3>All-in-One Migration Wizard &amp; Data Dir Mover</h3>
+                <span class="tag">AK Code</span>
+              </div>
+              <p>
+                Switch between T3 Code and AK Code, install the Linux AppImage + GNOME launcher, and
+                optionally relocate <code>~/.t3</code> to another drive without duplicating data.
+              </p>
+            </div>
+          </article>
+
+          <article class="card" data-category="workflow">
+            <button class="card-media" data-zoom aria-label="Zoom One-Scan Mobile QR Pairing">
+              <img
+                src="screenshots/akcode-wizard-qr.png"
+                loading="lazy"
+                alt="Migration Wizard one-scan multi-device mobile QR pairing code."
+              />
+              <span class="zoom-hint">Zoom</span>
+            </button>
+            <div class="card-body">
+              <div class="card-top">
+                <h3>One-Scan Multi-Device Mobile QR Pairing</h3>
+                <span class="tag">AK Code</span>
+              </div>
+              <p>
+                Scan once from <strong>AK Code Preview</strong> or <strong>AK Code Nitro</strong> on
+                Android to re-pair every direct, LAN, and Tailscale host outside T3 Connect.
+              </p>
+            </div>
+          </article>
+
+          <!-- Provider Fallback & Clone Folder -->
+          <article class="card" data-category="workflow">
+            <button class="card-media" data-zoom aria-label="Zoom Provider Fallback Priorities">
+              <img
+                src="screenshots/akcode-provider-fallback.png"
+                loading="lazy"
+                alt="Provider fallback ordered model priority list, thresholds, auto reset-credit redemption, and per-device overrides."
+              />
+              <span class="zoom-hint">Zoom</span>
+            </button>
+            <div class="card-body">
+              <div class="card-top">
+                <h3>Provider Fallback, Reset Credits &amp; Takeover</h3>
+                <span class="tag">AK Code</span>
+              </div>
+              <p>
+                Up to 32 ordered <code>(provider, model)</code> targets, service-wide or per-device
+                overrides, reset-credit redemption, and <strong>Continue on next provider</strong>
+                subagent takeover across UI, CLI, and MCP.
+              </p>
+            </div>
+          </article>
+
+          <article class="card" data-category="workflow">
+            <button class="card-media" data-zoom aria-label="Zoom Default Git Clone Folder">
+              <img
+                src="screenshots/akcode-clone-folder.png"
+                loading="lazy"
+                alt="Default Git clone folder preference inside Settings Threads."
+              />
+              <span class="zoom-hint">Zoom</span>
+            </button>
+            <div class="card-body">
+              <div class="card-top">
+                <h3>Default Git Clone Folder</h3>
+                <span class="tag">AK Code</span>
+              </div>
+              <p>
+                Remember your preferred GitHub/repos directory once so cloning any repository or URL
+                lands in the right folder automatically.
+              </p>
+            </div>
+          </article>
+
+          <!-- Markdown Preview Modes -->
+          <article class="card" data-category="workflow">
+            <button class="card-media" data-zoom aria-label="Zoom Markdown Dialog Preview">
+              <img
+                src="screenshots/markdown-dialog.png"
+                loading="lazy"
+                alt="Markdown floating dialog preview with rendered view and raw source toggle."
+              />
+              <span class="zoom-hint">Zoom</span>
+            </button>
+            <div class="card-body">
+              <div class="card-top">
+                <h3>Markdown Floating Dialog Preview</h3>
+                <span class="tag">AK Code</span>
+              </div>
+              <p>
+                Open Markdown links cleanly in a centered modal without the file explorer eating
+                screen space, with rendered/raw view and line jumps.
+              </p>
+            </div>
+          </article>
+
+          <article class="card" data-category="workflow">
+            <button class="card-media" data-zoom aria-label="Zoom Markdown Side Panel Preview">
+              <img
+                src="screenshots/markdown-side.png"
+                loading="lazy"
+                alt="Markdown side panel preview open alongside an active agent chat."
+              />
+              <span class="zoom-hint">Zoom</span>
+            </button>
+            <div class="card-body">
+              <div class="card-top">
+                <h3>Markdown Side Panel Preview</h3>
+                <span class="tag">AK Code</span>
+              </div>
+              <p>
+                Prefer reading docs alongside your conversation? Switch
+                <strong>Open Markdown files in</strong> to Side panel in Settings → Appearance.
+              </p>
+            </div>
+          </article>
+
+          <!-- Storage & Worktrees -->
+          <article class="card" data-category="progress workflow">
+            <button class="card-media" data-zoom aria-label="Zoom Storage Analyzer and Trash">
+              <img
+                src="screenshots/storage.png"
+                loading="lazy"
+                alt="WizTree-style recursive folder-size storage analyzer with rename, move, and Trash-backed deletion."
+              />
+              <span class="zoom-hint">Zoom</span>
+            </button>
+            <div class="card-body">
+              <div class="card-top">
+                <h3>Storage Analyzer &amp; Trash File Manager</h3>
+                <span class="tag">AK Code</span>
+              </div>
+              <p>
+                WizTree/TreeSize-style recursive folder-size scanner across mounted drives with
+                rename, move, and recoverable Trash deletion.
+              </p>
+            </div>
+          </article>
+
+          <article class="card" data-category="workflow">
+            <button class="card-media" data-zoom aria-label="Zoom Safe Git Worktree Manager">
+              <img
+                src="screenshots/worktrees.png"
+                loading="lazy"
+                alt="Git worktree manager showing branch status and safe cleanup controls."
+              />
+              <span class="zoom-hint">Zoom</span>
+            </button>
+            <div class="card-body">
+              <div class="card-top">
+                <h3>Safe Git Worktree Manager</h3>
+                <span class="tag">AK Code</span>
+              </div>
+              <p>
+                Inspect active worktrees and clean merged checkouts safely while protecting dirty,
+                locked, unmerged, or gitignored-untracked worktrees.
+              </p>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <section class="sec wrap" id="downloads">
+        <div class="sec-head">
+          <h2>All 11 platforms.<br />One release.</h2>
+          <p>
+            Built in parallel from a single Linux host with verified <code>SHA256SUMS</code> and
+            signed Android APKs.
+          </p>
+        </div>
+        <div class="dl-grid">
+          <div class="dl-card">
+            <h3>Desktop Apps</h3>
+            <p>Ad-hoc signed macOS DMGs, portable Linux AppImage, and portable Windows ZIP.</p>
+            <div class="dl-links">
+              <a
+                class="dl-chip"
+                href="https://github.com/akshaynexus/akcode/releases/download/personal-0.1.18-fork.3/AK-Code-0.1.18-fork.3-arm64.dmg"
+                >macOS arm64</a
+              >
+              <a
+                class="dl-chip"
+                href="https://github.com/akshaynexus/akcode/releases/download/personal-0.1.18-fork.3/AK-Code-0.1.18-fork.3-x64.dmg"
+                >macOS x64</a
+              >
+              <a
+                class="dl-chip"
+                href="https://github.com/akshaynexus/akcode/releases/download/personal-0.1.18-fork.3/AK-Code-0.1.18-fork.3-x86_64.AppImage"
+                >Linux AppImage</a
+              >
+              <a
+                class="dl-chip"
+                href="https://github.com/akshaynexus/akcode/releases/download/personal-0.1.18-fork.3/AK-Code-0.1.18-fork.3-win32-x64.zip"
+                >Windows x64</a
+              >
+            </div>
+          </div>
+          <div class="dl-card">
+            <h3>Android Apps</h3>
+            <p>
+              Install side-by-side with T3 Code (<code>com.akcode.preview</code> &amp;
+              <code>com.akcode.nitro</code>, Clerk OAuth &amp; deep links fixed).
+            </p>
+            <div class="dl-links">
+              <a
+                class="dl-chip"
+                href="https://github.com/akshaynexus/akcode/releases/download/personal-0.1.18-fork.3/AK-Code-Nitro-0.1.18-fork.3-android.apk"
+                >AK Code Nitro APK</a
+              >
+              <a
+                class="dl-chip"
+                href="https://github.com/akshaynexus/akcode/releases/download/personal-0.1.18-fork.3/AK-Code-Preview-0.1.18-fork.3-android.apk"
+                >AK Code Preview APK</a
+              >
+            </div>
+          </div>
+          <div class="dl-card">
+            <h3>Standalone CLI &amp; Web</h3>
+            <p>Self-contained <code>akcode</code> / <code>t3</code> server + CLI + static web.</p>
+            <div class="dl-links">
+              <a
+                class="dl-chip"
+                href="https://github.com/akshaynexus/akcode/releases/download/personal-0.1.18-fork.3/t3-0.1.18-fork.3-linux-x64.tar.gz"
+                >Linux CLI</a
+              >
+              <a
+                class="dl-chip"
+                href="https://github.com/akshaynexus/akcode/releases/download/personal-0.1.18-fork.3/t3-0.1.18-fork.3-darwin-arm64.tar.gz"
+                >macOS arm64 CLI</a
+              >
+              <a
+                class="dl-chip"
+                href="https://github.com/akshaynexus/akcode/releases/download/personal-0.1.18-fork.3/t3-0.1.18-fork.3-win32-x64.zip"
+                >Windows CLI</a
+              >
+              <a
+                class="dl-chip"
+                href="https://github.com/akshaynexus/akcode/releases/download/personal-0.1.18-fork.3/AK-Code-0.1.18-fork.3-web.tar.gz"
+                >Web Bundle</a
+              >
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="end">
+        <canvas class="planet" data-top="0.34" aria-hidden="true"></canvas>
+        <div class="end-inner">
+          <h2>Built for full-time<br />vibe coders.</h2>
+          <div class="cta">
+            <a
+              class="btn btn-primary"
+              href="https://github.com/akshaynexus/akcode/releases/latest"
+              target="_blank"
+              rel="noopener"
+              >Get AK Code</a
+            >
+            <a
+              class="btn btn-secondary"
+              href="https://github.com/akshaynexus/akcode"
+              target="_blank"
+              rel="noopener"
+              >View Source on GitHub</a
+            >
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <div class="wrap footer-inner">
+        <span>
+          Unofficial personal fork of
+          <a href="https://github.com/pingdotgg/t3code" target="_blank" rel="noopener">T3 Code</a>
+          (MIT, not affiliated with T3 Tools, Inc.).
+        </span>
+        <span>
+          Site design &amp; features adapted from
+          <a href="https://better-t3.paolo.sh" target="_blank" rel="noopener">Better T3</a>
+          (<a href="https://github.com/paolo-auletta/better-t3" target="_blank" rel="noopener"
+            >Paolo Auletta</a
+          >, MIT) and
+          <a href="https://github.com/Emanuele-web04/synara" target="_blank" rel="noopener"
+            >Synara</a
+          >
+          (Emanuele Di Pietro, MIT).
+        </span>
+      </div>
+    </footer>
+
+    <!-- Fullscreen responsive lightbox -->
+    <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Screenshot viewer" hidden>
+      <div class="lb-bar">
+        <div class="lb-meta">
+          <div class="lb-title" id="lb-title"></div>
+          <div class="lb-count" id="lb-count"></div>
+        </div>
+        <div class="lb-actions">
+          <button class="lb-btn" id="lb-prev" aria-label="Previous screenshot">← Prev</button>
+          <button class="lb-btn" id="lb-next" aria-label="Next screenshot">Next →</button>
+          <a class="lb-btn" id="lb-raw" href="#" target="_blank" rel="noopener">Full PNG</a>
+          <button class="lb-btn" id="lb-close" aria-label="Close viewer">Esc</button>
+        </div>
+      </div>
+      <div class="lb-stage">
+        <img id="lb-img" src="" alt="" />
+      </div>
+      <div class="lb-caption" id="lb-caption"></div>
+    </div>
+
+    <script src="site.js"></script>
+  </body>
+</html>

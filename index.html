@@ -186,7 +186,7 @@
         </div>
 
         <div class="filters" role="group" aria-label="Filter screenshots by category">
-          <button class="filter-btn" data-filter="all" aria-pressed="true">All (45)</button>
+          <button class="filter-btn" data-filter="all" aria-pressed="true">All (51)</button>
           <button class="filter-btn" data-filter="better-t3" aria-pressed="false">Better T3</button>
           <button class="filter-btn" data-filter="progress" aria-pressed="false">
             Progress &amp; System
@@ -226,6 +226,62 @@
                 <span class="tag">1.0.0</span>
               </div>
               <p>Switch to Share to compare percentages. Each bar shows one period, and the chart below shows how much you used.</p>
+            </div>
+          </article>
+
+          <article class="card" data-category="workflow">
+            <button class="card-media" data-zoom aria-label="Zoom Live command history">
+              <img src="screenshots/ak-command-history.png" loading="lazy" alt="Live command history in AK Code" />
+              <span class="zoom-hint">Zoom</span>
+            </button>
+            <div class="card-body">
+              <div class="card-top">
+                <h3>Live command history</h3>
+                <span class="tag">main</span>
+              </div>
+              <p>Select the current command to see earlier calls and live output. Scroll up to pause following.</p>
+            </div>
+          </article>
+
+          <article class="card" data-category="workflow">
+            <button class="card-media" data-zoom aria-label="Zoom Command summaries">
+              <img src="screenshots/ak-command-summary.png" loading="lazy" alt="Command summaries in AK Code" />
+              <span class="zoom-hint">Zoom</span>
+            </button>
+            <div class="card-body">
+              <div class="card-top">
+                <h3>Command summaries</h3>
+                <span class="tag">main</span>
+              </div>
+              <p>Turn on local summaries in Appearance to see a short description while a command runs.</p>
+            </div>
+          </article>
+
+          <article class="card" data-category="workflow">
+            <button class="card-media" data-zoom aria-label="Zoom Terminal output">
+              <img src="screenshots/ak-command-output.png" loading="lazy" alt="Terminal output in AK Code" />
+              <span class="zoom-hint">Zoom</span>
+            </button>
+            <div class="card-body">
+              <div class="card-top">
+                <h3>Terminal output</h3>
+                <span class="tag">main</span>
+              </div>
+              <p>Expand the summary to inspect the shell command and its output.</p>
+            </div>
+          </article>
+
+          <article class="card" data-category="synara workflow">
+            <button class="card-media" data-zoom aria-label="Zoom Mac notch controls">
+              <img src="screenshots/ak-notch-settings.png" loading="lazy" alt="Mac notch controls in AK Code" />
+              <span class="zoom-hint">Zoom</span>
+            </button>
+            <div class="card-body">
+              <div class="card-top">
+                <h3>Mac notch controls</h3>
+                <span class="tag">main</span>
+              </div>
+              <p>Open a parent thread or its agents, queue or steer messages, and optionally control Music, Spotify and system volume. Settings shown with a simulated Mac profile.</p>
             </div>
           </article>
 
@@ -363,25 +419,45 @@
           </article>
 
           <!-- Live Listening Ports -->
-          <article class="card" data-category="workflow">
-            <button class="card-media" data-zoom aria-label="Zoom Live Listening Ports">
-              <img
-                src="screenshots/ak-dark-live-ports.png"
-                loading="lazy"
-                alt="Live Listening Ports panel showing Next.js on :3000, Vite on :5173, Flask on :8000, and node on :8080 grouped by thread/worktree with Open Preview, Copy URL, and Kill actions."
-              />
-              <span class="zoom-hint">Tap to zoom</span>
+          <article class="card" data-category="progress workflow">
+            <button class="card-media" data-zoom aria-label="Zoom Thread servers">
+              <img src="screenshots/ak-thread-servers.png" loading="lazy" alt="Thread servers in AK Code" />
+              <span class="zoom-hint">Zoom</span>
             </button>
             <div class="card-body">
               <div class="card-top">
-                <h3>Live Listening Ports &amp; SecuritySurface</h3>
-                <span class="tag">Orca</span>
+                <h3>Thread servers</h3>
+                <span class="tag">main</span>
               </div>
-              <p>
-                Auto-detect local dev servers opened by worktrees and terminals with one-click Open
-                Preview, Copy URL, and confirmed Kill Port backed by un-themeable high-contrast
-                <code>SecuritySurface</code> trust prompts.
-              </p>
+              <p>Inspect the process behind a dev server, open its preview or forward its port.</p>
+            </div>
+          </article>
+
+          <article class="card" data-category="progress workflow">
+            <button class="card-media" data-zoom aria-label="Zoom Servers and ports">
+              <img src="screenshots/ak-servers-and-ports.png" loading="lazy" alt="Servers and ports in AK Code" />
+              <span class="zoom-hint">Zoom</span>
+            </button>
+            <div class="card-body">
+              <div class="card-top">
+                <h3>Servers and ports</h3>
+                <span class="tag">main</span>
+              </div>
+              <p>See the process behind each port. Search by PID, path, process name or port, then preview or copy the address.</p>
+            </div>
+          </article>
+
+          <article class="card" data-category="progress workflow">
+            <button class="card-media" data-zoom aria-label="Zoom Review affected ports">
+              <img src="screenshots/ak-stop-process.png" loading="lazy" alt="Review affected ports in AK Code" />
+              <span class="zoom-hint">Zoom</span>
+            </button>
+            <div class="card-body">
+              <div class="card-top">
+                <h3>Review affected ports</h3>
+                <span class="tag">main</span>
+              </div>
+              <p>Check which ports will close together before you stop a process.</p>
             </div>
           </article>
 

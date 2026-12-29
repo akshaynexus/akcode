@@ -652,12 +652,22 @@
 
           <article class="card" data-category="progress">
             <button class="card-media" data-zoom aria-label="Zoom Live checklist">
-              <img src="screenshots/ak-dark-tasks.png" loading="lazy" alt="Live checklist in AK Code" />
+              <img src="screenshots/ak-dark-tasks.png" loading="lazy" alt="Checklist with separate percentages for each task and links to the kernel and release subagents" />
               <span class="zoom-hint">Tap to zoom</span>
             </button>
             <div class="card-body">
               <div class="card-top"><h3>Live checklist</h3><span class="tag">Progress</span></div>
-              <p>Follow the current step, switch on percentage display and return to the latest checklist in Thread Details.</p>
+              <p>Select % to edit each task’s progress. Clear a value to follow the agent again, or open the subagent linked under a task.</p>
+            </div>
+          </article>
+          <article class="card" data-category="workflow">
+            <button class="card-media" data-zoom aria-label="Zoom Parallel subagents">
+              <img src="screenshots/ak-dark-parallel-subagents.png" loading="lazy" alt="Parallel subagents enabled in Threads settings" />
+              <span class="zoom-hint">Tap to zoom</span>
+            </button>
+            <div class="card-body">
+              <div class="card-top"><h3>Parallel subagents</h3><span class="tag">Workflow</span></div>
+              <p>Agents can split independent tasks across available subagents by default. Turn this off in Threads settings to delegate only on request.</p>
             </div>
           </article>
           <article class="card" data-category="progress">
@@ -692,12 +702,12 @@
           </article>
           <article class="card" data-category="progress">
             <button class="card-media" data-zoom aria-label="Zoom Active build lanes">
-              <img src="screenshots/ak-dark-compact-progress.png" loading="lazy" alt="Active build lanes in AK Code" />
+              <img src="screenshots/ak-dark-compact-progress.png" loading="lazy" alt="Android ROM and AK Code Release progress shown side by side above the composer" />
               <span class="zoom-hint">Tap to zoom</span>
             </button>
             <div class="card-body">
               <div class="card-top"><h3>Active build lanes</h3><span class="tag">Progress</span></div>
-              <p>Focus on running jobs with a compact view of progress and host resources.</p>
+              <p>Compare two builds at a glance. With one build running, the compact view shows its active variants side by side.</p>
             </div>
           </article>
           <article class="card" data-category="progress">
@@ -716,20 +726,18 @@
               <img
                 src="screenshots/ak-dark-progress-eta.png"
                 loading="lazy"
-                alt="Expanded multi-build and multi-lane progress overview showing concurrent Android ROM and AK Code Release lanes with live ETAs, CPU %, RAM, Peak RAM, Disk I/O, and thread counts."
+                alt="Two simultaneous builds with five connected branches showing variant progress, time remaining and resource use."
               />
               <span class="zoom-hint">Tap to zoom</span>
             </button>
             <div class="card-body">
               <div class="card-top">
-                <h3>Multi-Build &amp; Multi-Lane Progress + System Resources</h3>
+                <h3>Builds and their variants</h3>
                 <span class="tag">Progress v2</span>
               </div>
               <p>
-                Track concurrent builds and parallel lanes (<code>oneios-tool</code>, Android ROM
-                Ninja, <code>git</code>, <code>curl</code>, <code>wget</code>, <code>rsync</code>)
-                with per-lane ETAs, live CPU %, RSS &amp; Peak RAM, Disk I/O, and process/thread
-                counts across Web, Desktop, and Mobile.
+                Expand a build to follow each variant’s progress, estimated finish time and resource use.
+                Collapse one branch to focus on another while both builds keep running.
               </p>
             </div>
           </article>

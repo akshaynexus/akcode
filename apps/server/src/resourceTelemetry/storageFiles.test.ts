@@ -277,6 +277,22 @@ describe("host storage", () => {
     });
   });
 
+  it("keeps Btrfs subvolumes that share the same Linux mountinfo superblock device", () => {
+    const mounts = [
+      "42 1 0:35 /@ / rw,noatime shared:1 - btrfs /dev/nvme0n1p2 rw,subvolid=256,subvol=/@",
+      "61 42 0:35 /@root /root rw,noatime shared:153 - btrfs /dev/nvme0n1p2 rw,subvolid=258,subvol=/@root",
+      "62 42 0:35 /@home /home rw,noatime shared:197 - btrfs /dev/nvme0n1p2 rw,subvolid=257,subvol=/@home",
+      "73 42 0:35 /@cache /var/cache rw,noatime shared:203 - btrfs /dev/nvme0n1p2 rw,subvolid=260,subvol=@cache",
+      "74 42 0:35 /@home /mnt/home-dup rw,noatime - btrfs /dev/nvme0n1p2 rw,subvolid=257,subvol=/@home",
+      "75 42 0:35 /@home/akshay /mnt/bind-user rw,noatime - btrfs /dev/nvme0n1p2 rw,subvolid=257,subvol=/@home",
+      "283 42 8:1 / /mnt/seagate rw - ext4 /dev/sda1 rw",
+    ];
+    expect(HostStorage.mountBoundaries(mounts.join("\n"), "/")).toEqual({
+      subvolumes: ["/root", "/home", "/var/cache"],
+      mounts: ["/mnt/home-dup", "/mnt/bind-user", "/mnt/seagate"],
+    });
+  });
+
   it.live("finds the monitor beside each standalone CLI without using checkout binaries", () =>
     Effect.gen(function* () {
       const { root, fs, path } = yield* fixture;
@@ -352,6 +368,7 @@ if [ "$1" = --disk-list ]; then
 else
   test "$2" = --index || exit 1
   echo scan 1 8 >&2
+  echo phase indexing 2 4 >&2
   test ! -e "$3" || exit 1
   echo index > "$3"
   echo '{"engine":"dua-core","entries":[],"rootMeta":{"dev":"1","ino":"1"},"dirSizes":{},"totalBytes":8,"partial":false}'
@@ -365,7 +382,18 @@ fi
           disk.engine.forVolume(disk).buildIndex(dir, signal, (value) => updates.push(value)),
         );
         if (!id) assert.fail("The working monitor was skipped");
-        expect(updates).toEqual([{ mount: volume.mount, entries: 1, bytes: 8 }]);
+        expect(updates).toEqual([
+          { kind: "scan", mount: volume.mount, entries: 1, bytes: 8, allocatedBytes: 8 },
+          {
+            kind: "indexing",
+            mount: volume.mount,
+            entries: 1,
+            bytes: 8,
+            allocatedBytes: 8,
+            step: 2,
+            totalSteps: 4,
+          },
+        ]);
         expect(
           yield* Effect.promise((signal) =>
             StorageFiles.indexedDirectory(disk, dir, id, { mount: volume.mount }, signal),

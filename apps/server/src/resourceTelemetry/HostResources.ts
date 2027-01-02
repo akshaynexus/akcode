@@ -660,6 +660,7 @@ const LINUX_STORAGE_FS_TYPES = new Set([
   "hfsplus",
   "ufs",
   "nilfs2",
+  "virtiofs",
 ]);
 
 const LINUX_IGNORED_MOUNT_PREFIXES = [

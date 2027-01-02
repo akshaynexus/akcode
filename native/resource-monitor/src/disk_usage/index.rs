@@ -1,4 +1,4 @@
-use super::Directory;
+use super::{DirRecord, Directory};
 use rusqlite::{Connection, OpenFlags, Statement, params};
 use serde::Serialize;
 use std::{fs, io, path::Path};
@@ -8,26 +8,30 @@ pub(super) struct Index(Connection);
 impl Index {
     pub(super) fn create(path: &Path) -> io::Result<Self> {
         // A scan writes its own unpublished database. The server publishes it only after commit.
+        // Because any failure unlinks this temp file, disabling sync barriers and building indexes
+        // once at the end avoids millions of redundant B-tree updates and disk flushes.
         fs::File::create_new(path)?;
         let db = Connection::open(path).map_err(io::Error::other)?;
         db.execute_batch(
             "PRAGMA journal_mode=OFF;
-             PRAGMA temp_store=FILE;
-             PRAGMA cache_size=-32768;
+             PRAGMA synchronous=OFF;
+             PRAGMA locking_mode=EXCLUSIVE;
+             PRAGMA temp_store=MEMORY;
+             PRAGMA cache_size=-131072;
              BEGIN;
-             CREATE TABLE dirs(id INTEGER PRIMARY KEY, path TEXT UNIQUE, bytes INTEGER);
+             CREATE TABLE dirs(id INTEGER PRIMARY KEY, path TEXT, bytes INTEGER, partial INTEGER DEFAULT 0);
              CREATE TABLE entries(parent INTEGER, name TEXT, child INTEGER, bytes INTEGER, ino INTEGER);
              CREATE TABLE scan(partial INTEGER);",
-        ).map_err(io::Error::other)?;
+        )
+        .map_err(io::Error::other)?;
         Ok(Self(db))
     }
 
     pub(super) fn writer(&self) -> rusqlite::Result<Writer<'_>> {
         Ok(Writer {
-            directory: self.0.prepare("INSERT INTO dirs(id, path) VALUES (?, ?)")?,
             entry: self
                 .0
-                .prepare("INSERT INTO entries VALUES (?, ?, ?, ?, ?)")?,
+                .prepare("INSERT INTO entries VALUES (?, ?, NULL, ?, ?)")?,
         })
     }
 
@@ -35,47 +39,68 @@ impl Index {
         self,
         root: &Path,
         sizes: &[Directory],
+        dirs: &[DirRecord],
         partial: bool,
+        report_progress: bool,
     ) -> rusqlite::Result<()> {
         let db = self.0;
-        db.execute("INSERT INTO dirs(id,path) VALUES(0,?)", [root.to_str()])?;
-        let mut update = db.prepare("UPDATE dirs SET bytes=? WHERE id=?")?;
-        for (id, size) in sizes.iter().enumerate() {
-            update.execute(params![size.bytes, id])?;
+        let phase = |step: u8| {
+            if report_progress {
+                eprintln!("phase indexing {step} 4");
+            }
+        };
+        phase(1);
+        {
+            let mut insert_dir =
+                db.prepare("INSERT INTO dirs(id, path, bytes, partial) VALUES (?, ?, ?, ?)")?;
+            let mut insert_entry =
+                db.prepare("INSERT INTO entries(parent, name, child, bytes, ino) VALUES (?, ?, ?, ?, ?)")?;
+            insert_dir.execute(params![
+                0usize,
+                root.to_str(),
+                sizes[0].bytes,
+                sizes[0].partial
+            ])?;
+            for dir in dirs {
+                let size = sizes[dir.id];
+                insert_dir.execute(params![dir.id, dir.path, size.bytes, size.partial])?;
+                insert_entry.execute(params![
+                    dir.parent,
+                    dir.name,
+                    dir.id,
+                    size.bytes,
+                    dir.ino as i64
+                ])?;
+            }
         }
         db.execute("INSERT INTO scan VALUES(?)", [partial])?;
+        phase(2);
+        db.execute_batch("CREATE UNIQUE INDEX dirs_path ON dirs(path);")?;
+        phase(3);
+        db.execute_batch("CREATE INDEX children ON entries(parent,bytes DESC);")?;
+        phase(4);
         db.execute_batch(
-            "UPDATE entries SET bytes=(SELECT bytes FROM dirs WHERE id=child) WHERE child IS NOT NULL;
-             CREATE INDEX children ON entries(parent,bytes DESC);
-             CREATE INDEX largest ON entries(bytes DESC) WHERE child IS NULL;
+            "CREATE INDEX largest ON entries(bytes DESC) WHERE child IS NULL;
              COMMIT;",
         )
     }
 }
 
-// Keep the prepared statements across batches so the per-file path only binds
+// Keep the prepared statement across batches so the per-file path only binds
 // the name and metadata, with no statement-cache lookup or full path allocation.
 pub(super) struct Writer<'a> {
-    directory: Statement<'a>,
     entry: Statement<'a>,
 }
 
 impl Writer<'_> {
-    pub(super) fn directory(&mut self, id: usize, path: &str) -> rusqlite::Result<()> {
-        self.directory.execute(params![id, path])?;
-        Ok(())
-    }
-
-    pub(super) fn entry(
+    pub(super) fn file_entry(
         &mut self,
         parent: usize,
         name: &str,
-        child: Option<usize>,
         bytes: u64,
         ino: u64,
     ) -> rusqlite::Result<()> {
-        self.entry
-            .execute(params![parent, name, child, bytes, ino as i64])?;
+        self.entry.execute(params![parent, name, bytes, ino as i64])?;
         Ok(())
     }
 }
@@ -98,11 +123,23 @@ struct Row {
 }
 
 fn page(db: &Connection, path: &str, offset: u32, search: Option<&str>) -> rusqlite::Result<Page> {
-    let (id, total_bytes) =
-        db.query_row("SELECT id, bytes FROM dirs WHERE path=?", [path], |row| {
-            Ok((row.get::<_, i64>(0)?, row.get(1)?))
-        })?;
-    let partial = db.query_row("SELECT partial FROM scan", [], |row| row.get(0))?;
+    let (id, total_bytes, dir_partial) = db.query_row(
+        "SELECT id, bytes, partial FROM dirs WHERE path=?",
+        [path],
+        |row| {
+            Ok((
+                row.get::<_, i64>(0)?,
+                row.get::<_, u64>(1)?,
+                row.get::<_, bool>(2)?,
+            ))
+        },
+    )?;
+    let scan_partial: bool = db.query_row("SELECT partial FROM scan", [], |row| row.get(0))?;
+    let partial = if search.is_some() {
+        scan_partial || dir_partial
+    } else {
+        dir_partial
+    };
     // An empty search lists the largest individual files. No search lists immediate children.
     let filter = match search {
         None => "parent=?1",

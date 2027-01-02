@@ -18,6 +18,7 @@ import {
   storageTotals,
   storageExplorerLabels as labels,
   storageBreadcrumbs,
+  storageProgressPercent,
   storageProgressText,
   type StorageTab,
   type StorageManager,
@@ -193,19 +194,21 @@ export function StorageAnalysis({
       });
     }
   };
+  const volumeUsedBytes = disks.find((disk) => disk.mount === mount)?.usedBytes;
+  const liveProgressPercent =
+    scanning && state.progress ? storageProgressPercent(state.progress, volumeUsedBytes) : null;
   const time = (ms: number) =>
     new Date(ms).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
   const status = [
     loading
       ? gt`Loading results…`
-      : scanning
+      : scanning && !state.progress
         ? state.opening && !state.running
           ? gt`Measuring folders…`
           : startedAt !== null && state.running
             ? gt`Analyzing since ${{ time: time(startedAt) }}`
             : gt`Analyzing…`
         : null,
-    state.progress && storageProgressText(state.progress, m),
     completedAt === null ? null : gt`Last scan · ${{ time: time(completedAt) }}`,
     durationMs === null ? null : gt`Scan time · ${{ seconds: (durationMs / 1000).toFixed(2) }} s`,
     partial && completedAt !== null && !folder?.partial ? gt`Partial scan` : null,
@@ -232,6 +235,30 @@ export function StorageAnalysis({
       <ListSection problem={state.error ?? undefined}>
         {children}
         <View className="gap-2.5 px-4 pb-3.5">
+          {scanning && state.progress ? (
+            <View className="gap-1.5">
+              <View className="flex-row items-baseline justify-between gap-2">
+                <Text
+                  accessibilityLiveRegion="polite"
+                  textRole="footnote"
+                  className="flex-1 text-foreground"
+                >
+                  {storageProgressText(state.progress, m, volumeUsedBytes)}
+                </Text>
+                {liveProgressPercent !== null ? (
+                  <Text textRole="footnote" className="font-semibold text-foreground">
+                    {`${liveProgressPercent}%`}
+                  </Text>
+                ) : null}
+              </View>
+              <View className="h-1.5 overflow-hidden rounded-full bg-subtle-strong">
+                <View
+                  className="h-full rounded-full bg-primary"
+                  style={{ width: `${Math.max(2, liveProgressPercent ?? 5)}%` }}
+                />
+              </View>
+            </View>
+          ) : null}
           {status ? (
             <Text
               accessibilityLiveRegion="polite"

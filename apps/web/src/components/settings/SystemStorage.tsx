@@ -11,6 +11,7 @@ import {
   storageTabs,
   storageExplorerLabels as labels,
   storageBreadcrumbs,
+  storageProgressPercent,
   storageProgressText,
   type StorageTab,
   type StorageManager,
@@ -300,13 +301,43 @@ function StoragePanel({
             />
           </div>
         </div>
+        {scanning &&
+          state.progress &&
+          (() => {
+            const livePercent = storageProgressPercent(state.progress, volume.usedBytes);
+            return (
+              <div className="space-y-1.5" role="status" aria-live="polite">
+                <div className="flex flex-wrap items-baseline justify-between gap-x-3 text-xs tabular-nums">
+                  <span
+                    data-broadcast-private
+                    className="max-w-full truncate font-medium text-foreground"
+                    dir="auto"
+                  >
+                    {storageProgressText(state.progress, m, volume.usedBytes)}
+                  </span>
+                  {livePercent !== null && (
+                    <span className="shrink-0 font-semibold text-foreground">{livePercent}%</span>
+                  )}
+                </div>
+                <div
+                  aria-hidden
+                  className="h-1.5 overflow-hidden rounded-full bg-muted-foreground/15"
+                >
+                  <div
+                    className="h-full rounded-full bg-primary transition-[width] duration-200"
+                    style={{ width: `${Math.max(2, livePercent ?? 5)}%` }}
+                  />
+                </div>
+              </div>
+            );
+          })()}
         <div
           role="status"
           className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs tabular-nums text-muted-foreground empty:hidden"
         >
           {loading ? (
             <span>{gt`Loading results…`}</span>
-          ) : scanning ? (
+          ) : scanning && !state.progress ? (
             <span className="text-foreground">
               {state.opening && !state.running
                 ? gt`Measuring folders…`
@@ -315,11 +346,6 @@ function StoragePanel({
                   : gt`Analyzing…`}
             </span>
           ) : null}
-          {state.progress && (
-            <span data-broadcast-private className="max-w-full truncate" dir="auto">
-              {storageProgressText(state.progress, m)}
-            </span>
-          )}
           {completedAt !== null && <span>{gt`Last scan · ${{ time: time(completedAt) }}`}</span>}
           {durationMs !== null && (
             <span>{gt`Scan time · ${{ seconds: (durationMs / 1000).toFixed(2) }} s`}</span>

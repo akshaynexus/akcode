@@ -38,7 +38,7 @@ import * as WorktreeManagement from "../vcs/WorktreeManagement.ts";
 import * as DevCaches from "./hostDevCaches.ts";
 import * as Artifacts from "./buildArtifacts.ts";
 import * as ResourceMonitorBinary from "./ResourceMonitorBinary.ts";
-import { createStorageEngine } from "./storageEngine.ts";
+import { createStorageEngine, type StorageScanProgressEvent } from "./storageEngine.ts";
 import * as HostResources from "./HostResources.ts";
 import { makeStorageAnalysis } from "./storageAnalysis.ts";
 import {
@@ -93,46 +93,78 @@ const failed = (message: string) => (error: unknown) =>
 
 // The volume list hides virtual filesystems and folds Btrfs subvolumes into one disk.
 // A recursive scan still needs to stop before procfs, network mounts and other drives.
+const unescapeMountField = (value: string) =>
+  value.replace(/\\([0-7]{3})/g, (_, oct: string) => String.fromCharCode(Number.parseInt(oct, 8)));
+
+const normalizeSubvolumePath = (value: string | undefined) => {
+  if (!value) return undefined;
+  const unescaped = unescapeMountField(value);
+  return unescaped.startsWith("/") ? unescaped : `/${unescaped}`;
+};
+
 export function mountBoundaries(text: string, selected: string) {
   const entries = new Map<
     string,
-    { device: string; type: string; source: string; root: string; subvolume: string | undefined }
+    {
+      device: string;
+      type: string;
+      source: string;
+      root: string;
+      subvolume: string | undefined;
+      subvolId: string | undefined;
+    }
   >();
   for (const line of text.split("\n")) {
     const fields = line.split(" ");
     const separator = fields.indexOf("-", 6);
     if (separator < 0 || !fields[4]) continue;
-    const mount = fields[4].replace(/\\([0-7]{3})/g, (_, oct: string) =>
-      String.fromCharCode(Number.parseInt(oct, 8)),
-    );
+    const mount = unescapeMountField(fields[4]);
+    const options = fields[separator + 3]?.split(",") ?? [];
     entries.set(mount, {
       device: fields[2]!,
       type: fields[separator + 1]!,
-      source: fields[separator + 2]!,
-      root: fields[3]!,
-      subvolume: fields[separator + 3]
-        ?.split(",")
-        .find((opt) => opt.startsWith("subvol="))
-        ?.slice(7),
+      source: unescapeMountField(fields[separator + 2] ?? ""),
+      root: normalizeSubvolumePath(fields[3]) ?? fields[3]!,
+      subvolume: normalizeSubvolumePath(options.find((opt) => opt.startsWith("subvol="))?.slice(7)),
+      subvolId: options.find((opt) => opt.startsWith("subvolid="))?.slice(9),
     });
   }
   const root = entries.get(selected);
   const mounts: string[] = [];
   const subvolumes: string[] = [];
-  const seen = new Set([root?.device]);
+  const btrfsSubvolumeKey = (
+    entry:
+      | {
+          device: string;
+          subvolume: string | undefined;
+          subvolId: string | undefined;
+        }
+      | undefined,
+  ) =>
+    entry === undefined
+      ? undefined
+      : entry.subvolId
+        ? `id:${entry.subvolId}`
+        : entry.subvolume
+          ? `path:${entry.subvolume}`
+          : `dev:${entry.device}`;
+  // Linux mountinfo reports the same superblock device (e.g. 0:35) for every Btrfs subvolume on a
+  // drive, so deduplicate by subvolid/subvol instead of mountinfo device while still excluding bind
+  // mounts (where root !== subvolume).
+  const seen = new Set([btrfsSubvolumeKey(root)]);
   for (const [mount, entry] of entries) {
     if (mount === selected || !within(selected, mount)) continue;
-    // A Btrfs bind mount aliases content already in the tree. Only include distinct
-    // subvolume roots of this source, never a bind of a directory inside one.
+    const subvolKey = btrfsSubvolumeKey(entry);
     if (
       entry.type === "btrfs" &&
       root?.type === entry.type &&
       root.source === entry.source &&
-      !seen.has(entry.device) &&
-      entry.root === entry.subvolume
+      entry.subvolume !== undefined &&
+      entry.root === entry.subvolume &&
+      !seen.has(subvolKey)
     ) {
       subvolumes.push(mount);
-      seen.add(entry.device);
+      seen.add(subvolKey);
     } else {
       mounts.push(mount);
     }
@@ -220,9 +252,9 @@ const make = Effect.gen(function* () {
       ],
       real,
     );
-    const volumes = yield* Effect.forEach(
+    const volumes: readonly Volume[] = yield* Effect.forEach(
       disks.sort((a, b) => b.mount.length - a.mount.length),
-      ({ mount }) =>
+      ({ mount, totalBytes, freeBytes }): Effect.Effect<Volume> =>
         Effect.gen(function* () {
           const { mounts, subvolumes } =
             mountInfo === null
@@ -247,6 +279,7 @@ const make = Effect.gen(function* () {
           );
           return {
             mount,
+            usedBytes: Math.max(0, totalBytes - freeBytes),
             engine,
             platform,
             home: realHome,
@@ -274,8 +307,9 @@ const make = Effect.gen(function* () {
       const snapshot = fresh
         ? fresh.folders.find((folder) => folder.mount === input.mount)
         : yield* savedFolder(input.mount);
-      // A worktree on a partially readable disk still needs an accurate local measurement.
-      const indexId = fresh && snapshot?.partial ? undefined : snapshot?.indexId;
+      // Per-directory partial tracking in dirs lets readable subtrees reuse the index even when
+      // unrelated root directories (like /root) were unreadable.
+      const indexId = snapshot?.indexId;
       const useIndex =
         indexId &&
         input.path !== APP_STORAGE_PATH &&
@@ -285,10 +319,14 @@ const make = Effect.gen(function* () {
           message: "Scan this disk before searching its index.",
         });
       const result = yield* Effect.tryPromise({
-        try: (signal) =>
-          useIndex
-            ? indexedDirectory(selected, indexDir, indexId, input, signal)
-            : analyzeStoragePath(selected, input.path, config, signal),
+        try: async (signal) => {
+          if (!useIndex) return analyzeStoragePath(selected, input.path, config, signal);
+          const indexed = await indexedDirectory(selected, indexDir, indexId, input, signal);
+          if (fresh && indexed.partial && input.path !== undefined) {
+            return analyzeStoragePath(selected, input.path, config, signal);
+          }
+          return indexed;
+        },
         catch: failed(
           useIndex
             ? "Cannot read the saved disk index. Rescan this disk."
@@ -366,20 +404,28 @@ const make = Effect.gen(function* () {
     Effect.uninterruptible,
     edit,
   );
+  const scanBuildArtifactsWithStorage = Effect.fn("HostStorage.scanBuildArtifactsWithStorage")(
+    function* (
+      input: HostScanBuildArtifactsInput,
+      resolved: { readonly volumes: readonly Volume[]; readonly projectRoots: readonly string[] },
+    ) {
+      return yield* Effect.tryPromise({
+        try: (signal) =>
+          Artifacts.scanBuildArtifacts(
+            resolved.volumes,
+            { ...input, roots: input.roots ?? resolved.projectRoots },
+            signal,
+          ),
+        catch: failed("Could not scan build artifacts."),
+      });
+    },
+    scans.withPermits(1),
+  );
   const scanBuildArtifacts: HostStorage["Service"]["scanBuildArtifacts"] = Effect.fn(
     "HostStorage.scanBuildArtifacts",
   )(function* (input) {
-    const { volumes, projectRoots } = yield* storage();
-    return yield* Effect.tryPromise({
-      try: (signal) =>
-        Artifacts.scanBuildArtifacts(
-          volumes,
-          { ...input, roots: input.roots ?? projectRoots },
-          signal,
-        ),
-      catch: failed("Could not scan build artifacts."),
-    });
-  }, scans.withPermits(1));
+    return yield* scanBuildArtifactsWithStorage(input, yield* storage());
+  });
   const cleanBuildArtifacts: HostStorage["Service"]["cleanBuildArtifacts"] = Effect.fn(
     "HostStorage.cleanBuildArtifacts",
   )(function* (input, beforeChange) {
@@ -405,8 +451,10 @@ const make = Effect.gen(function* () {
               ),
         ),
       );
-  const cacheHost = Effect.gen(function* () {
-    const { volumes } = yield* storage();
+  const cacheHost = Effect.fn("HostStorage.cacheHost")(function* (
+    providedVolumes?: readonly Volume[],
+  ) {
+    const volumes = providedVolumes ?? (yield* storage()).volumes;
     const dockerEndpoint = run("docker", [
       "context",
       "inspect",
@@ -440,15 +488,21 @@ const make = Effect.gen(function* () {
       execDocker: (args) => run("docker", args, args.includes("prune")),
     } satisfies DevCaches.CacheHost;
   });
+  const scanHostDevCachesWithVolumes = Effect.fn("HostStorage.scanHostDevCachesWithVolumes")(
+    function* (input: HostScanDevCachesInput, volumes?: readonly Volume[]) {
+      return yield* DevCaches.scanHostDevCaches(yield* cacheHost(volumes), input);
+    },
+    scans.withPermits(1),
+  );
   const scanHostDevCaches: HostStorage["Service"]["scanHostDevCaches"] = Effect.fn(
     "HostStorage.scanHostDevCaches",
   )(function* (input) {
-    return yield* DevCaches.scanHostDevCaches(yield* cacheHost, input);
-  }, scans.withPermits(1));
+    return yield* scanHostDevCachesWithVolumes(input);
+  });
   const cleanHostDevCaches: HostStorage["Service"]["cleanHostDevCaches"] = Effect.fn(
     "HostStorage.cleanHostDevCaches",
   )(function* (input, beforeChange) {
-    return yield* DevCaches.cleanHostDevCaches(yield* cacheHost, input, recycle, beforeChange);
+    return yield* DevCaches.cleanHostDevCaches(yield* cacheHost(), input, recycle, beforeChange);
   }, edit);
 
   const footprint = Effect.fn("HostStorage.footprint")(function* (
@@ -513,6 +567,24 @@ const make = Effect.gen(function* () {
         seen.add(key);
         const drive = volumeFor(entry.path);
         const mount = drive?.mount ?? null;
+        const indexedFast =
+          drive &&
+          drive.mount !== entry.path &&
+          !entry.prunable &&
+          !within(config.worktreesDir, entry.path)
+            ? drive.lookupIndexedSize?.(entry.path)
+            : undefined;
+        if (indexedFast && !indexedFast.partial) {
+          worktrees.push({
+            project: project.title,
+            input,
+            entry,
+            mount,
+            bytes: indexedFast.bytes,
+            privateCheckout: false,
+          });
+          continue;
+        }
         const measured =
           drive && drive.mount !== entry.path && !entry.prunable
             ? yield* analyze(
@@ -543,35 +615,140 @@ const make = Effect.gen(function* () {
     if (!selected)
       return yield* new HostStorageError({ message: "This disk is no longer available." });
     const volumes = [selected, ...(allDisks ? targets.volumes.filter((v) => v !== selected) : [])];
-    const index = (volume: Volume) =>
+    const totalUsedBytes = volumes.reduce((sum, v) => sum + (v.usedBytes ?? 0), 0);
+    const weights = volumes.map((v) => Math.max(v.usedBytes ?? 0, 1024 * 1024));
+    const totalWeight = weights.reduce((sum, w) => sum + w, 0);
+    const diskState = volumes.map((v) => ({
+      mount: v.mount,
+      usedBytes: v.usedBytes ?? 0,
+      entries: 0,
+      bytes: 0,
+      allocatedBytes: 0,
+      ratio: 0,
+    }));
+    let maxPercent = 0;
+    const emitProgress = (
+      activeIndex: number,
+      phase: "scanning" | "indexing" | "analyzing",
+      overridePercent?: number,
+    ) => {
+      const totalEntries = diskState.reduce((sum, item) => sum + item.entries, 0);
+      const totalScannedBytes = diskState.reduce((sum, item) => sum + item.bytes, 0);
+      const totalAllocatedBytes = diskState.reduce((sum, item) => sum + item.allocatedBytes, 0);
+      const weightedRatio =
+        totalWeight > 0
+          ? diskState.reduce((sum, item, idx) => sum + item.ratio * weights[idx]!, 0) / totalWeight
+          : 0;
+      const rawPercent =
+        overridePercent ?? Math.min(88, Math.max(0, Math.round(weightedRatio * 88)));
+      maxPercent = Math.max(maxPercent, Math.min(99, rawPercent));
+      const activeMount = diskState[activeIndex]?.mount ?? selected.mount;
+      progress({
+        mount: activeMount,
+        entries: totalEntries,
+        bytes: totalScannedBytes,
+        allocatedBytes: totalAllocatedBytes,
+        ...(totalUsedBytes > 0 ? { totalBytes: totalUsedBytes } : {}),
+        percent: maxPercent,
+        phase,
+        ...(volumes.length > 1 ? { diskIndex: activeIndex + 1, diskCount: volumes.length } : {}),
+      });
+    };
+    const index = (volume: Volume, diskIdx: number) =>
       Effect.tryPromise({
         try: async (signal) => {
           await directory(volume, volume.mount);
-          progress({ mount: volume.mount, entries: 0, bytes: 0 });
-          const id = await engine.forVolume(volume).buildIndex(indexDir, signal, progress);
+          emitProgress(diskIdx, "scanning");
+          const onScanProgress = (event: StorageScanProgressEvent) => {
+            const state = diskState[diskIdx]!;
+            state.entries = event.entries;
+            state.bytes = event.bytes;
+            state.allocatedBytes = event.allocatedBytes;
+            if (event.kind === "scan") {
+              const measuredBytes = event.allocatedBytes || event.bytes;
+              const scanFraction =
+                state.usedBytes > 0
+                  ? Math.min(0.99, measuredBytes / state.usedBytes)
+                  : event.entries > 0
+                    ? Math.min(0.85, event.entries / (event.entries + 50_000))
+                    : 0;
+              state.ratio = Math.max(state.ratio, scanFraction * 0.85);
+              emitProgress(diskIdx, "scanning");
+            } else {
+              const indexFraction = Math.min(1, event.step / Math.max(1, event.totalSteps));
+              state.ratio = Math.max(state.ratio, 0.85 + indexFraction * 0.15);
+              emitProgress(diskIdx, "indexing");
+            }
+          };
+          const id = await engine.forVolume(volume).buildIndex(indexDir, signal, onScanProgress);
+          diskState[diskIdx]!.ratio = 1;
+          emitProgress(diskIdx, "indexing");
           if (id === undefined) return analyzeDirectory(volume, volume.mount, signal, true);
           return indexedDirectory(volume, indexDir, id, { mount: volume.mount }, signal);
         },
         catch: failed("Could not create a disk index. Check free space and access, then retry."),
       });
-    const folders = yield* Effect.forEach(volumes, (volume) =>
-      volume === selected ? index(volume) : index(volume).pipe(Effect.orElseSucceed(() => null)),
+    const folders = yield* Effect.forEach(
+      volumes,
+      (volume, idx) =>
+        volume === selected
+          ? index(volume, idx)
+          : index(volume, idx).pipe(Effect.orElseSucceed(() => null)),
+      { concurrency: allDisks ? 2 : 1 },
     );
     const folder = folders[0]!;
     const additionalFolders = folders.slice(1).filter((item) => item !== null);
+    const freshFolders = [folder, ...additionalFolders];
+
+    // Reuse the just-built SQLite indexes for build artifacts, dev caches, and worktree sizes
+    // instead of spawning dozens of redundant disk walks.
+    const openLookups: Array<{ close: () => void }> = [];
+    const indexedVolumes = targets.volumes.map((volume) => {
+      const built = freshFolders.find((item) => item.mount === volume.mount);
+      if (!built?.indexId) return volume;
+      const handle = engine.forVolume(volume).openIndexLookup(indexDir, built.indexId);
+      if (!handle) return volume;
+      openLookups.push(handle);
+      return { ...volume, lookupIndexedSize: handle.lookup } satisfies Volume;
+    });
+    const enrichedTargets = { ...targets, volumes: indexedVolumes };
+    const closeLookups = Effect.sync(() => {
+      for (const handle of openLookups) handle.close();
+    });
+
+    emitProgress(0, "analyzing", 90);
+    let completedTasks = 0;
+    const totalTasks = (profiles.length ? 1 : 0) + 2;
+    const markTaskDone = () => {
+      completedTasks++;
+      const analyzingPercent = 90 + Math.round((completedTasks / totalTasks) * 9);
+      emitProgress(0, "analyzing", Math.min(99, analyzingPercent));
+    };
+
     const { builds, dev, trees } = yield* Effect.all(
       {
         builds: profiles.length
-          ? scanBuildArtifacts({
-              profiles,
-              ...(disk ? { roots: volumes.map((v) => v.mount) } : {}),
-            }).pipe(Effect.orElseSucceed(() => null))
+          ? scanBuildArtifactsWithStorage(
+              {
+                profiles,
+                ...(disk ? { roots: volumes.map((v) => v.mount) } : {}),
+              },
+              enrichedTargets,
+            ).pipe(
+              Effect.orElseSucceed(() => null),
+              Effect.ensuring(Effect.sync(markTaskDone)),
+            )
           : Effect.succeed(null),
-        dev: scanHostDevCaches({}).pipe(Effect.orElseSucceed(() => null)),
-        trees: footprint(targets, [folder, ...additionalFolders]),
+        dev: scanHostDevCachesWithVolumes({}, indexedVolumes).pipe(
+          Effect.orElseSucceed(() => null),
+          Effect.ensuring(Effect.sync(markTaskDone)),
+        ),
+        trees: footprint(enrichedTargets, freshFolders).pipe(
+          Effect.ensuring(Effect.sync(markTaskDone)),
+        ),
       },
       { concurrency: 4 },
-    );
+    ).pipe(Effect.ensuring(closeLookups));
     return {
       folder,
       additionalFolders,

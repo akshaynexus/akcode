@@ -322,10 +322,19 @@ export const HostStorageReport = Schema.Struct({
 });
 export type HostStorageReport = typeof HostStorageReport.Type;
 
+export const HostStorageProgressPhase = Schema.Literals(["scanning", "indexing", "analyzing"]);
+export type HostStorageProgressPhase = typeof HostStorageProgressPhase.Type;
+
 export const HostStorageProgress = Schema.Struct({
   mount: NonBlankString,
   entries: NonNegativeInt,
   bytes: NonNegativeInt,
+  allocatedBytes: Schema.optionalKey(NonNegativeInt),
+  totalBytes: Schema.optionalKey(NonNegativeInt),
+  percent: Schema.optionalKey(Schema.Number.check(Schema.isBetween({ minimum: 0, maximum: 100 }))),
+  phase: Schema.optionalKey(HostStorageProgressPhase),
+  diskIndex: Schema.optionalKey(PositiveInt),
+  diskCount: Schema.optionalKey(PositiveInt),
 });
 export type HostStorageProgress = typeof HostStorageProgress.Type;
 

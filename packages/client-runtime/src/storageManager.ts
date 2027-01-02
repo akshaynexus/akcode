@@ -44,14 +44,53 @@ export const storageExplorerLabels = {
   clear: msg("Clear search"),
 };
 
-export function storageProgressText({ mount, entries, bytes }: HostStorageProgress, m: M) {
-  if (!entries) return mount;
-  const count = entries.toLocaleString();
-  return [
-    mount,
-    entries === 1 ? m(msg("1 item")) : m(msg`${{ count }} items`),
-    formatBytes(bytes),
-  ].join(" · ");
+export function storageProgressPercent(
+  progress: HostStorageProgress,
+  fallbackUsedBytes?: number,
+): number | null {
+  if (typeof progress.percent === "number" && Number.isFinite(progress.percent)) {
+    return Math.max(0, Math.min(100, Math.round(progress.percent)));
+  }
+  const totalBytes = progress.totalBytes ?? fallbackUsedBytes;
+  const scanned = progress.allocatedBytes ?? progress.bytes;
+  if (totalBytes && totalBytes > 0 && scanned > 0) {
+    return Math.max(0, Math.min(99, Math.round((scanned / totalBytes) * 85)));
+  }
+  return null;
+}
+
+export function storageProgressPhaseLabel(progress: HostStorageProgress, m: M): string {
+  switch (progress.phase) {
+    case "indexing":
+      return m(msg("Indexing"));
+    case "analyzing":
+      return m(msg("Checking caches & worktrees"));
+    case "scanning":
+    default:
+      return m(msg("Scanning"));
+  }
+}
+
+export function storageProgressText(
+  progress: HostStorageProgress,
+  m: M,
+  fallbackUsedBytes?: number,
+) {
+  const { mount, entries, bytes, diskIndex, diskCount } = progress;
+  const percent = storageProgressPercent(progress, fallbackUsedBytes);
+  const phase = storageProgressPhaseLabel(progress, m);
+  const diskLabel =
+    diskIndex !== undefined && diskCount !== undefined && diskCount > 1
+      ? `${mount} (${diskIndex}/${diskCount})`
+      : mount;
+  const parts: string[] = [progress.phase === "analyzing" ? phase : `${phase} ${diskLabel}`];
+  if (percent !== null) parts.push(`${percent}%`);
+  if (entries > 0) {
+    const count = entries.toLocaleString();
+    parts.push(entries === 1 ? m(msg("1 item")) : m(msg`${{ count }} items`));
+  }
+  if (bytes > 0) parts.push(formatBytes(bytes));
+  return parts.join(" · ");
 }
 
 interface Explorer {

@@ -7,6 +7,7 @@ import {
 import { writeFileStringAtomically } from "@t3tools/shared/atomicWrite";
 import * as Cause from "effect/Cause";
 import * as Clock from "effect/Clock";
+import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
 import * as Fiber from "effect/Fiber";
@@ -190,7 +191,9 @@ export const makeStorageAnalysis = Effect.fn("HostStorage.makeStorageAnalysis")(
       }
       const startedAt = yield* Clock.currentTimeMillis;
       const progress = yield* Queue.sliding<HostStorageProgress>(1);
+      const ready = yield* Deferred.make<void>();
       const fiber = yield* Effect.gen(function* () {
+        yield* Deferred.await(ready);
         yield* Stream.fromQueue(progress).pipe(
           Stream.runForEach((value) =>
             SubscriptionRef.update(ref, (current) =>
@@ -213,6 +216,7 @@ export const makeStorageAnalysis = Effect.fn("HostStorage.makeStorageAnalysis")(
         reports,
         failure: null,
       });
+      yield* Deferred.succeed(ready, undefined);
       return startedAt;
     },
     Effect.uninterruptible,

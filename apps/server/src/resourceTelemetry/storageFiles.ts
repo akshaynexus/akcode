@@ -18,6 +18,7 @@ import type { StorageEngine } from "./storageEngine.ts";
 export interface Volume {
   readonly engine?: StorageEngine;
   readonly mount: string;
+  readonly usedBytes?: number;
   readonly platform: NodeJS.Platform;
   readonly home: string;
   readonly fullDiskAccess?: boolean;
@@ -25,6 +26,9 @@ export interface Volume {
   readonly protectedRoots: readonly string[];
   readonly mounts: readonly string[];
   readonly devices?: readonly { path: string; dev: string }[];
+  readonly lookupIndexedSize?: (
+    dir: string,
+  ) => { readonly bytes: number; readonly partial: boolean } | undefined;
 }
 
 const MAX_ENTRIES = 4096;
@@ -181,6 +185,8 @@ async function walk(
 export async function folderSize(volume: Volume, dir: string, signal: AbortSignal) {
   signal.throwIfAborted();
   if (denied(volume, dir)) return { bytes: 0, partial: true };
+  const indexed = volume.lookupIndexedSize?.(dir);
+  if (indexed && !indexed.partial) return indexed;
   const engine = volume.engine?.forVolume(volume);
   if (engine) {
     const size = await engine.scan(dir, signal, false).catch(() => undefined);

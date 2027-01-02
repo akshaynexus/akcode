@@ -4,8 +4,9 @@ import * as NodeCrypto from "node:crypto";
 import type * as NodeFS from "node:fs";
 import * as NodeFSP from "node:fs/promises";
 import * as NodePath from "node:path";
+import * as NodeSqlite from "node:sqlite";
 import * as NodeUtil from "node:util";
-import { HostStorageError, type HostStorageProgress } from "@t3tools/contracts/resourceTelemetry";
+import { HostStorageError } from "@t3tools/contracts/resourceTelemetry";
 import { MAC_TCC_USER_RELATIVE_PATHS } from "@t3tools/shared/macFullDiskAccess";
 import type { Volume } from "./storageFiles.ts";
 
@@ -36,7 +37,25 @@ function below(root: string, path: string) {
   return !!rel && !NodePath.isAbsolute(rel) && rel !== ".." && !rel.startsWith(".." + NodePath.sep);
 }
 
-type Progress = (current: HostStorageProgress) => void;
+export type StorageScanProgressEvent =
+  | {
+      readonly kind: "scan";
+      readonly mount: string;
+      readonly entries: number;
+      readonly bytes: number;
+      readonly allocatedBytes: number;
+    }
+  | {
+      readonly kind: "indexing";
+      readonly mount: string;
+      readonly entries: number;
+      readonly bytes: number;
+      readonly allocatedBytes: number;
+      readonly step: number;
+      readonly totalSteps: number;
+    };
+
+type Progress = (event: StorageScanProgressEvent) => void;
 
 export function createStorageEngine(
   monitors: string | readonly string[] | undefined,
@@ -53,7 +72,20 @@ export function createStorageEngine(
   async function monitor(
     args: string[],
     signal: AbortSignal,
-    progress?: (entries: number, bytes: number) => void,
+    progress?: (
+      event:
+        | {
+            readonly kind: "scan";
+            readonly entries: number;
+            readonly bytes: number;
+            readonly allocatedBytes: number;
+          }
+        | {
+            readonly kind: "indexing";
+            readonly step: number;
+            readonly totalSteps: number;
+          },
+    ) => void,
   ) {
     const indexed = args[0] === "--disk-list" || args[1] === "--index";
     for (const binary of binaries) {
@@ -68,11 +100,25 @@ export function createStorageEngine(
           const lines = (pending + chunk).split("\n");
           pending = lines.pop()!.slice(-128);
           for (const line of lines) {
-            const match = /^scan (\d+) (\d+)\r?$/.exec(line);
-            if (!match || signal.aborted) continue;
-            const entries = Number(match[1]);
-            const bytes = Number(match[2]);
-            if (valid(entries) && valid(bytes)) progress(entries, bytes);
+            if (signal.aborted) continue;
+            const scanMatch = /^scan (\d+) (\d+)(?: (\d+))?\r?$/.exec(line);
+            if (scanMatch) {
+              const entries = Number(scanMatch[1]);
+              const bytes = Number(scanMatch[2]);
+              const allocatedBytes = scanMatch[3] === undefined ? bytes : Number(scanMatch[3]);
+              if (valid(entries) && valid(bytes) && valid(allocatedBytes)) {
+                progress({ kind: "scan", entries, bytes, allocatedBytes });
+              }
+              continue;
+            }
+            const phaseMatch = /^phase indexing (\d+) (\d+)\r?$/.exec(line);
+            if (phaseMatch) {
+              const step = Number(phaseMatch[1]);
+              const totalSteps = Number(phaseMatch[2]);
+              if (valid(step) && valid(totalSteps) && totalSteps > 0) {
+                progress({ kind: "indexing", step, totalSteps });
+              }
+            }
           }
         });
       }
@@ -167,6 +213,9 @@ export function createStorageEngine(
       const mountInfo =
         root === volume.mount ? null : await NodeFSP.lstat(volume.mount, { bigint: true });
       const ignored = ignoredUnder(root);
+      let lastEntries = 0;
+      let lastBytes = 0;
+      let lastAllocatedBytes = 0;
       const result = (await monitor(
         [
           "--disk-usage",
@@ -181,7 +230,31 @@ export function createStorageEngine(
           ...ignored.flatMap((path) => ["--ignore", path]),
         ],
         signal,
-        progress && ((entries, bytes) => progress({ mount: volume.mount, entries, bytes })),
+        progress &&
+          ((event) => {
+            if (event.kind === "scan") {
+              lastEntries = event.entries;
+              lastBytes = event.bytes;
+              lastAllocatedBytes = event.allocatedBytes;
+              progress({
+                kind: "scan",
+                mount: volume.mount,
+                entries: event.entries,
+                bytes: event.bytes,
+                allocatedBytes: event.allocatedBytes,
+              });
+            } else {
+              progress({
+                kind: "indexing",
+                mount: volume.mount,
+                entries: lastEntries,
+                bytes: lastBytes,
+                allocatedBytes: lastAllocatedBytes,
+                step: event.step,
+                totalSteps: event.totalSteps,
+              });
+            }
+          }),
       )) as
         | undefined
         | {
@@ -288,6 +361,7 @@ export function createStorageEngine(
       return NodeCrypto.createHash("sha256")
         .update(
           JSON.stringify([
+            "v2",
             volume.mount,
             String(info.dev),
             String(info.ino),
@@ -357,7 +431,37 @@ export function createStorageEngine(
       }
       return { ...page, partial: page.partial || tcc.some((p) => below(volume.mount, p)) };
     }
-    return { scan, get, aggregate, buildIndex, readIndex };
+    function openIndexLookup(dir: string, id: string) {
+      if (!/^[a-f0-9]{64}$/.test(id)) return null;
+      const file = NodePath.join(dir, id + ".sqlite");
+      try {
+        const db = new NodeSqlite.DatabaseSync(file, { readOnly: true });
+        const stmt = db.prepare("SELECT bytes, partial FROM dirs WHERE path = ?");
+        const lookup = (target: string) => {
+          try {
+            const row = stmt.get(target) as { bytes?: unknown; partial?: unknown } | undefined;
+            if (!row || !valid(row.bytes)) return undefined;
+            const partial = Boolean(row.partial) || tcc.some((p) => below(target, p));
+            return { bytes: row.bytes, partial };
+          } catch {
+            return undefined;
+          }
+        };
+        return {
+          lookup,
+          close: () => {
+            try {
+              db.close();
+            } catch {
+              // ignore close errors on read-only index handle
+            }
+          },
+        };
+      } catch {
+        return null;
+      }
+    }
+    return { scan, get, aggregate, buildIndex, readIndex, openIndexLookup };
   }
   return { invalidate, forVolume, version: () => generation };
 }

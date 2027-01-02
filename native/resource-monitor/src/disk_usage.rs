@@ -9,6 +9,7 @@ use std::{
     fs, io,
     io::Write,
     path::{Path, PathBuf},
+    sync::{Arc, RwLock},
     time::Instant,
 };
 
@@ -60,7 +61,16 @@ struct Directory {
     parent: usize,
     bytes: u64,
     shared: bool,
+    partial: bool,
     unlisted: bool,
+}
+
+pub(super) struct DirRecord {
+    pub(super) id: usize,
+    pub(super) parent: usize,
+    pub(super) name: String,
+    pub(super) path: String,
+    pub(super) ino: u64,
 }
 
 fn identity(entry: &Entry) -> Option<(u64, u64)> {
@@ -96,6 +106,161 @@ fn identity(entry: &Entry) -> Option<(u64, u64)> {
 
 fn same_filesystem(root_device: u64, additional: &HashSet<u64>, device: u64) -> bool {
     device == root_device || additional.contains(&device)
+}
+
+#[cfg(target_os = "linux")]
+fn dev_major_minor(dev: u64) -> (u64, u64) {
+    let major = ((dev >> 8) & 0xfff) | ((dev >> 32) & !0xfff);
+    let minor = (dev & 0xff) | ((dev >> 12) & !0xff);
+    (major, minor)
+}
+
+#[cfg(target_os = "linux")]
+struct LinuxMountContext {
+    root_is_btrfs: bool,
+    other_mounts: HashSet<PathBuf>,
+    rotational: Option<bool>,
+}
+
+#[cfg(target_os = "linux")]
+fn unescape_mountinfo(raw: &str) -> String {
+    let bytes = raw.as_bytes();
+    let mut out = String::with_capacity(raw.len());
+    let mut i = 0;
+    while i < bytes.len() {
+        if bytes[i] == b'\\'
+            && i + 3 < bytes.len()
+            && bytes[i + 1..i + 4].iter().all(|b| (b'0'..=b'7').contains(b))
+        {
+            if let Ok(oct) = u8::from_str_radix(&raw[i + 1..i + 4], 8) {
+                out.push(oct as char);
+                i += 4;
+                continue;
+            }
+        }
+        out.push(bytes[i] as char);
+        i += 1;
+    }
+    out
+}
+
+#[cfg(target_os = "linux")]
+fn read_rotational_flag(block_name: &str) -> Option<bool> {
+    for candidate in [
+        format!("/sys/class/block/{block_name}/queue/rotational"),
+        format!("/sys/class/block/{block_name}/../queue/rotational"),
+    ] {
+        if let Ok(text) = fs::read_to_string(&candidate) {
+            match text.trim() {
+                "1" => return Some(true),
+                "0" => return Some(false),
+                _ => {}
+            }
+        }
+    }
+    None
+}
+
+#[cfg(target_os = "linux")]
+fn linux_mount_context(root: &Path, root_dev: u64) -> LinuxMountContext {
+    let (major, minor) = dev_major_minor(root_dev);
+    let mut rotational = if major > 0 {
+        [
+            format!("/sys/dev/block/{major}:{minor}/queue/rotational"),
+            format!("/sys/dev/block/{major}:{minor}/../queue/rotational"),
+        ]
+        .into_iter()
+        .find_map(|p| {
+            fs::read_to_string(p).ok().and_then(|text| match text.trim() {
+                "1" => Some(true),
+                "0" => Some(false),
+                _ => None,
+            })
+        })
+    } else {
+        None
+    };
+
+    let mut root_is_btrfs = false;
+    let mut root_source: Option<String> = None;
+    let mut best_mount_len = 0usize;
+    let mut parsed: Vec<(PathBuf, String, String)> = Vec::new();
+    if let Ok(text) = fs::read_to_string("/proc/self/mountinfo") {
+        for line in text.lines() {
+            let fields: Vec<&str> = line.split(' ').collect();
+            let Some(sep) = fields.iter().skip(6).position(|&f| f == "-").map(|i| i + 6) else {
+                continue;
+            };
+            if fields.len() <= sep + 2 {
+                continue;
+            }
+            let mount = PathBuf::from(unescape_mountinfo(fields[4]));
+            let fs_type = fields[sep + 1].to_owned();
+            let source = unescape_mountinfo(fields[sep + 2]);
+            if root.starts_with(&mount) {
+                let len = mount.as_os_str().len();
+                if len >= best_mount_len {
+                    best_mount_len = len;
+                    root_is_btrfs = fs_type == "btrfs";
+                    root_source = Some(source.clone());
+                }
+            }
+            parsed.push((mount, fs_type, source));
+        }
+    }
+
+    if rotational.is_none() {
+        if let Some(ref src) = root_source {
+            if src.starts_with("/dev/") {
+                if let Some(name) = fs::canonicalize(src)
+                    .ok()
+                    .and_then(|p| p.file_name().and_then(|n| n.to_str()).map(str::to_owned))
+                {
+                    rotational = read_rotational_flag(&name);
+                }
+            }
+        }
+    }
+
+    let other_mounts = parsed
+        .into_iter()
+        .filter_map(|(mount, fs_type, source)| {
+            let same_btrfs = root_is_btrfs
+                && fs_type == "btrfs"
+                && root_source.as_deref() == Some(source.as_str());
+            (!same_btrfs).then_some(mount)
+        })
+        .collect();
+
+    LinuxMountContext {
+        root_is_btrfs,
+        other_mounts,
+        rotational,
+    }
+}
+
+fn optimal_threads(rotational: Option<bool>) -> usize {
+    let cpus = std::thread::available_parallelism().map_or(1, usize::from);
+    #[cfg(target_os = "macos")]
+    {
+        let _ = rotational;
+        cpus.min(8)
+    }
+    #[cfg(target_os = "linux")]
+    {
+        match rotational {
+            // Rotational HDDs thrash severely under high seek concurrency.
+            Some(true) => cpus.min(4),
+            // NVMe/SSD benefits from parallelism up to ~12 before dentry lock contention dominates.
+            Some(false) => cpus.min(12),
+            None => cpus.min(8),
+        }
+    }
+    #[cfg(not(any(target_os = "macos", target_os = "linux")))]
+    {
+        let _ = rotational;
+        cpus.min(12)
+    }
 }
 
 fn checked_path(path: PathBuf) -> io::Result<PathBuf> {
@@ -236,14 +401,48 @@ fn measure_indexed(scan: Scan, index: Option<index::Index>) -> io::Result<Report
         .iter()
         .filter_map(|p| p.parent().map(Path::to_owned))
         .collect();
-    let allowed = move |entry: &Entry, device: u64| {
-        if stay && !same_filesystem(root_id.0, &additional, device) {
-            return false;
+    #[cfg(target_os = "linux")]
+    let linux_ctx = Arc::new(linux_mount_context(&root, root_id.0));
+    #[cfg(target_os = "linux")]
+    let discovered_btrfs_devs: Arc<RwLock<HashSet<u64>>> = Arc::new(RwLock::new(HashSet::new()));
+    let allowed = {
+        #[cfg(target_os = "linux")]
+        let linux_ctx = Arc::clone(&linux_ctx);
+        #[cfg(target_os = "linux")]
+        let discovered_btrfs_devs = Arc::clone(&discovered_btrfs_devs);
+        move |entry: &Entry, device: u64| {
+            let not_ignored = parents.is_empty()
+                || !cfg!(any(windows, target_os = "macos"))
+                    && !parents.contains(entry.parent_path.as_ref())
+                || !ignore.contains(&key(&entry.path()));
+            if !not_ignored {
+                return false;
+            }
+            if !stay || same_filesystem(root_id.0, &additional, device) {
+                return true;
+            }
+            #[cfg(target_os = "linux")]
+            {
+                // Unmounted nested Btrfs subvolumes (e.g., /var/lib/machines or user subvolumes)
+                // get an anonymous st_dev (major 0) without appearing as a non-btrfs mount.
+                if linux_ctx.root_is_btrfs && dev_major_minor(device).0 == 0 {
+                    if discovered_btrfs_devs
+                        .read()
+                        .is_ok_and(|set| set.contains(&device))
+                    {
+                        return true;
+                    }
+                    let entry_path = entry.path();
+                    if !linux_ctx.other_mounts.contains(entry_path.as_path()) {
+                        if let Ok(mut set) = discovered_btrfs_devs.write() {
+                            set.insert(device);
+                        }
+                        return true;
+                    }
+                }
+            }
+            false
         }
-        parents.is_empty()
-            || !cfg!(any(windows, target_os = "macos"))
-                && !parents.contains(entry.parent_path.as_ref())
-            || !ignore.contains(&key(&entry.path()))
     };
     let descend = {
         let allowed = allowed.clone();
@@ -252,18 +451,18 @@ fn measure_indexed(scan: Scan, index: Option<index::Index>) -> io::Result<Report
                 && identity(entry).is_some_and(|(dev, _)| allowed(entry, dev))
         }
     };
-    let threads = std::thread::available_parallelism().map_or(1, usize::from);
-    let threads = if cfg!(target_os = "macos") {
-        threads.min(8)
-    } else {
-        threads
-    };
+    #[cfg(target_os = "linux")]
+    let threads = optimal_threads(linux_ctx.rotational);
+    #[cfg(not(target_os = "linux"))]
+    let threads = optimal_threads(None);
     let mut partial = false;
     let mut entries = Vec::new();
     // Directory IDs are assigned before scheduling children. Fold each directory into
     // its parent once, retaining paths only for the shallow cache and listing.
     let mut sizes = vec![Directory::default()];
     let mut paths = Vec::new();
+    let mut dir_records: Vec<DirRecord> = Vec::new();
+    let mut errored_paths: HashSet<PathBuf> = HashSet::new();
     let mut writer = index
         .as_ref()
         .map(index::Index::writer)
@@ -271,66 +470,54 @@ fn measure_indexed(scan: Scan, index: Option<index::Index>) -> io::Result<Report
         .map_err(io::Error::other)?;
     let mut count = 0u64;
     let mut total = 0u64;
+    let mut allocated_total = 0u64;
     let mut last = start;
+    // Buffer extra batches per worker so dua-core threads stay busy while the consumer writes SQLite.
+    let walk_options = Options::default().queued_batches_per_worker(16);
     for result in dua_core::walk(
         &root,
         threads,
         Order::ParentFirst,
-        Options::default(),
+        walk_options,
         descend,
     ) {
         let entry = match result {
             Ok(entry) => entry,
             Err(error) if error.path().is_none_or(|path| path == root) => return Err(error.into()),
-            Err(_) => {
+            Err(error) => {
                 partial = true;
+                if let Some(p) = error.path() {
+                    errored_paths.insert(p.to_path_buf());
+                    if let Some(parent) = p.parent() {
+                        errored_paths.insert(parent.to_path_buf());
+                    }
+                }
                 continue;
             }
         };
         if entry.depth == 0 || entry.file_type.is_symlink() {
             continue;
         }
+        let parent = entry.parent_directory_id.unwrap().index();
         let Some(Ok(meta)) = &entry.metadata else {
             partial = true;
+            sizes[parent].partial = true;
             continue;
         };
         let Some((dev, ino)) = identity(&entry) else {
             partial = true;
+            sizes[parent].partial = true;
             continue;
         };
         if !allowed(&entry, dev) {
             continue;
         }
         count += 1;
-        if writer.is_some() && count.is_multiple_of(1024) && last.elapsed().as_secs() >= 1 {
-            eprintln!("scan {count} {total}");
+        if writer.is_some() && count.is_multiple_of(256) && last.elapsed().as_millis() >= 250 {
+            eprintln!("scan {count} {total} {allocated_total}");
             last = Instant::now();
         }
-        let parent = entry.parent_directory_id.unwrap().index();
         let unlisted = sizes[parent].unlisted;
-        let mut record = |child, bytes| -> io::Result<()> {
-            if let Some(writer) = &mut writer {
-                if unlisted {
-                    return Ok(());
-                }
-                let Some(name) = entry.file_name.to_str() else {
-                    partial = true;
-                    return Ok(());
-                };
-                if let Some(id) = child {
-                    let path = entry.path();
-                    let Some(path) = path.to_str() else {
-                        partial = true;
-                        return Ok(());
-                    };
-                    writer.directory(id, path).map_err(io::Error::other)?;
-                }
-                writer
-                    .entry(parent, name, child, bytes, ino)
-                    .map_err(io::Error::other)?;
-            }
-            Ok(())
-        };
         if entry.file_type.is_dir() {
             let id = entry.directory_id.unwrap().index();
             if sizes.len() <= id {
@@ -338,7 +525,23 @@ fn measure_indexed(scan: Scan, index: Option<index::Index>) -> io::Result<Report
             }
             sizes[id].parent = parent;
             sizes[id].unlisted = unlisted || entry.file_name.to_str().is_none();
-            record(Some(id), 0)?;
+            if writer.is_some() && !unlisted {
+                if let (Some(name), Some(path_str)) =
+                    (entry.file_name.to_str(), entry.path().to_str().map(str::to_owned))
+                {
+                    dir_records.push(DirRecord {
+                        id,
+                        parent,
+                        name: name.to_owned(),
+                        path: path_str,
+                        ino,
+                    });
+                } else {
+                    partial = true;
+                    sizes[parent].partial = true;
+                    sizes[id].unlisted = true;
+                }
+            }
             if entry.depth <= depth || (entry.depth == 1 && limit > 0) {
                 paths.push((entry.path(), id, entry.depth, (dev, ino)));
             }
@@ -351,19 +554,32 @@ fn measure_indexed(scan: Scan, index: Option<index::Index>) -> io::Result<Report
             let allocated = meta.blocks().saturating_mul(512);
             #[cfg(windows)]
             let allocated = meta.allocated_size();
-            let bytes = if let Some(first) = link.and_then(|id| links.insert(id, parent)) {
-                if first != parent {
-                    sizes[first].shared = true;
-                    sizes[parent].shared = true;
+            let (bytes, alloc_bytes) =
+                if let Some(first) = link.and_then(|id| links.insert(id, parent)) {
+                    if first != parent {
+                        sizes[first].shared = true;
+                        sizes[parent].shared = true;
+                    }
+                    (0, 0)
+                } else if apparent {
+                    (meta.len(), allocated)
+                } else {
+                    (allocated, allocated)
+                };
+            if let Some(writer) = &mut writer {
+                if !unlisted {
+                    if let Some(name) = entry.file_name.to_str() {
+                        writer
+                            .file_entry(parent, name, bytes, ino)
+                            .map_err(io::Error::other)?;
+                    } else {
+                        partial = true;
+                        sizes[parent].partial = true;
+                    }
                 }
-                0
-            } else if apparent {
-                meta.len()
-            } else {
-                allocated
-            };
-            record(None, bytes)?;
+            }
             total = total.saturating_add(bytes);
+            allocated_total = allocated_total.saturating_add(alloc_bytes);
             sizes[parent].bytes = sizes[parent].bytes.saturating_add(bytes);
             if entry.depth == 1 && limit > 0 {
                 add_item(&mut entries, entry.path(), false, bytes, &mut partial);
@@ -372,21 +588,33 @@ fn measure_indexed(scan: Scan, index: Option<index::Index>) -> io::Result<Report
     }
     drop(writer);
     if index.is_some() {
-        eprintln!("scan {count} {total}");
+        eprintln!("scan {count} {total} {allocated_total}");
+    }
+    if !errored_paths.is_empty() {
+        if errored_paths.contains(&root) {
+            sizes[0].partial = true;
+        }
+        for dir in &dir_records {
+            if errored_paths.contains(Path::new(&dir.path)) {
+                sizes[dir.id].partial = true;
+            }
+        }
     }
     for i in (1..sizes.len()).rev() {
         let Directory {
             parent,
             bytes,
             shared,
+            partial: dir_partial,
             ..
         } = sizes[i];
         sizes[parent].bytes = sizes[parent].bytes.saturating_add(bytes);
         sizes[parent].shared |= shared;
+        sizes[parent].partial |= dir_partial;
     }
     if let Some(index) = index {
         index
-            .finish(&root, &sizes, partial)
+            .finish(&root, &sizes, &dir_records, partial, true)
             .map_err(io::Error::other)?;
     }
     let mut cached = Vec::new();

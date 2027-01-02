@@ -17,6 +17,7 @@ import {
   storageTotals,
   storageExplorerLabels as labels,
   storageBreadcrumbs,
+  storageProgressPercent,
   storageProgressText,
   type StorageTab,
   type StorageManager,
@@ -198,19 +199,21 @@ export function StorageAnalysis({
       );
     void manager.page(state.offset, m);
   };
+  const volumeUsedBytes = disks.find((disk) => disk.mount === mount)?.usedBytes;
+  const liveProgressPercent =
+    scanning && state.progress ? storageProgressPercent(state.progress, volumeUsedBytes) : null;
   const time = (ms: number) =>
     new Date(ms).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
   const status = [
     loading
       ? m(msg("Loading results…"))
-      : scanning
+      : scanning && !state.progress
         ? state.opening && !state.running
           ? m(msg("Measuring folders…"))
           : startedAt !== null && state.running
             ? m(msg`Analyzing since ${{ time: time(startedAt) }}`)
             : m(msg("Analyzing…"))
         : null,
-    state.progress && storageProgressText(state.progress, m),
     completedAt === null ? null : m(msg`Last scan · ${{ time: time(completedAt) }}`),
     durationMs === null
       ? null
@@ -244,6 +247,41 @@ export function StorageAnalysis({
       <GroupedSection problem={state.error ?? undefined}>
         {children}
         <View layout={{ gap: 10, paddingLeft: 16, paddingRight: 16, paddingBottom: 14 }}>
+          {scanning && state.progress ? (
+            <View layout={{ gap: 6 }}>
+              <View
+                layout={{
+                  flexDirection: "row",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  gap: 8,
+                }}
+              >
+                <View layout={{ flex: 1 }}>
+                  <Text fontSize={14} numberOfLines={0} color={theme.primary}>
+                    {storageProgressText(state.progress, m, volumeUsedBytes)}
+                  </Text>
+                </View>
+                {liveProgressPercent !== null ? (
+                  <Text fontSize={14} color={theme.primary}>
+                    {`${liveProgressPercent}%`}
+                  </Text>
+                ) : null}
+              </View>
+              <View
+                layout={{ height: 4 }}
+                style={{ background: theme.subtleStrong, cornerRadius: 2 }}
+              >
+                <View
+                  layout={{
+                    height: 4,
+                    width: `${Math.max(2, liveProgressPercent ?? 5)}%`,
+                  }}
+                  style={{ background: theme.primary, cornerRadius: 2 }}
+                />
+              </View>
+            </View>
+          ) : null}
           {status ? (
             <Text fontSize={14} numberOfLines={0} color={theme.secondary}>
               {status}

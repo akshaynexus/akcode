@@ -12,6 +12,7 @@ import {
   withLinkedComposerPullRequestsFirst,
 } from "@t3tools/shared/composerPullRequestMatches";
 import { foldPullRequestCompletionSearch } from "@t3tools/shared/pullRequestComposerTrigger";
+import { connectionErrorText } from "@t3tools/client-runtime/connection";
 import { resolveFilesystemReadAccess } from "@t3tools/client-runtime/state/filesystem";
 import { environmentSession } from "./session";
 import { useEnvironmentConnection } from "./presentation";
@@ -416,7 +417,21 @@ export function usePaginatedBranches(
     [pageAtoms, targetKey],
   );
   const { results, data, failed } = useAtomValue(pagesAtom);
-  const isPending = results.some((result) => result.waiting);
+  const environment = useEnvironmentConnection(targetKey === null ? null : target.environmentId);
+  const isEnvironmentOffline =
+    targetKey !== null &&
+    environment.isReady &&
+    environment.connection?.phase !== "connected" &&
+    environment.connection?.phase !== "connecting" &&
+    environment.connection?.phase !== "reconnecting";
+  const offlineError =
+    isEnvironmentOffline && data === null && failed === undefined
+      ? ((environment.connection === null
+          ? null
+          : connectionErrorText(environment.connection, resolve)) ??
+        resolve(msg("This environment is not connected.")))
+      : null;
+  const isPending = offlineError === null && results.some((result) => result.waiting);
   // A new search keeps showing the last refs from the same checkout until its first page arrives.
   const sourceKey = targetKey === null ? null : JSON.stringify([target.environmentId, target.cwd]);
   const [settled, setSettled] = useState<{
@@ -428,7 +443,11 @@ export function usePaginatedBranches(
     setSettled({ sourceKey, results, data });
   }
   const shownData =
-    data === null && isPending && failed === undefined && settled?.sourceKey === sourceKey
+    offlineError === null &&
+    data === null &&
+    isPending &&
+    failed === undefined &&
+    settled?.sourceKey === sourceKey
       ? settled.data
       : data;
   const lastResult = results.at(-1);
@@ -444,7 +463,7 @@ export function usePaginatedBranches(
             ? cause.message
             : resolve(msg("Failed to load refs."));
         })()
-      : null;
+      : offlineError;
   const refresh = () => {
     const firstPage = pageAtoms[0];
     setPagination({ targetKey, cursors: INITIAL_BRANCH_CURSORS });

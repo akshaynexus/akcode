@@ -51,10 +51,12 @@ import * as Atom from "effect/reactivity/Atom";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import { useEffect, useState } from "react";
 
+import { connectionErrorText } from "@t3tools/client-runtime/connection";
 import type { MessageResolver } from "../i18n/messages";
 import { appAtomRegistry } from "../rpc/atomRegistry";
 import { useFilesystemReadAccess } from "./filesystem";
 import { orchestrationEnvironment } from "./orchestration";
+import { useEnvironmentConnection } from "./presentation";
 import { olderSettledThreads, threadFamilies } from "./threads";
 import { isPaginatedBranchesNextPagePending } from "./paginatedBranches";
 import { projectContentSearch, projectEnvironment } from "./projects";
@@ -312,8 +314,23 @@ export function usePaginatedBranches(target: VcsRefTarget, providedResolve?: Mes
   const { results, data, failed } = useAtomValue(
     pagesKey === null ? EMPTY_VCS_REF_PAGES_ATOM : vcsRefPagesAtom(pagesKey),
   );
-  const isPending = results.some((result) => result.waiting);
-  const isLoadingFirstPage = data === null && isPending && failed === undefined;
+  const environment = useEnvironmentConnection(targetKey === null ? null : environmentId);
+  const isEnvironmentOffline =
+    targetKey !== null &&
+    environment.isReady &&
+    environment.connection?.phase !== "connected" &&
+    environment.connection?.phase !== "connecting" &&
+    environment.connection?.phase !== "reconnecting";
+  const offlineError =
+    isEnvironmentOffline && data === null && failed === undefined
+      ? ((environment.connection === null
+          ? null
+          : connectionErrorText(environment.connection, resolve)) ??
+        resolve(msg("This environment is not connected.")))
+      : null;
+  const isPending = offlineError === null && results.some((result) => result.waiting);
+  const isLoadingFirstPage =
+    offlineError === null && data === null && isPending && failed === undefined;
   // A new search keeps showing the last refs from the same checkout until its first page arrives.
   const sourceKey = targetKey === null ? null : JSON.stringify([environmentId, cwd]);
   const [settled, setSettled] = useState<{
@@ -335,7 +352,7 @@ export function usePaginatedBranches(target: VcsRefTarget, providedResolve?: Mes
             resolve(msg("Failed to load refs."))
           );
         })()
-      : null;
+      : offlineError;
   const refresh = () => {
     setPagination({ targetKey, cursors: INITIAL_BRANCH_CURSORS });
     if (targetKey !== null) {

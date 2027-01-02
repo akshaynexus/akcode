@@ -1,3 +1,4 @@
+import { EnvironmentAuthorizationError } from "@t3tools/contracts/auth";
 import type { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import type {
   VcsListRefsInput,
@@ -15,6 +16,7 @@ import * as Exit from "effect/Exit";
 import * as Option from "effect/Option";
 import * as Result from "effect/Result";
 import * as Schedule from "effect/Schedule";
+import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
 import * as SubscriptionRef from "effect/SubscriptionRef";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
@@ -57,6 +59,8 @@ type VcsRefsTarget = {
 const OFFLINE_BRANCH_LIST_LIMIT = 100;
 const VCS_REFS_IDLE_TTL_MS = 30_000;
 const VCS_STATUS_IDLE_TTL_MS = 10_000;
+const isEnvironmentAuthorizationError = Schema.is(EnvironmentAuthorizationError);
+
 const VCS_REFS_RETRY_SCHEDULE = Schedule.exponential("1 second").pipe(
   Schedule.modifyDelay(({ duration }) =>
     Effect.succeed(Duration.min(duration, Duration.seconds(30))),
@@ -236,6 +240,7 @@ export const makeCachedVcsRefsChanges = Effect.fn("CachedVcsRefsState.makeChange
               ),
             ),
           ).pipe(
+            Stream.catchIf(isEnvironmentAuthorizationError, () => Stream.empty),
             Stream.retry(VCS_REFS_RETRY_SCHEDULE),
             Stream.filterMap((refs) =>
               Option.match(refs, {

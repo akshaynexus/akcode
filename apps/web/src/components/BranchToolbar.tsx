@@ -899,6 +899,7 @@ export const BranchToolbar = memo(function BranchToolbar({
             forceNewWorktree={forceNewWorktree}
             className="w-full"
             environmentId={environmentId}
+            projectId={projectId}
             threadId={threadId}
             {...(draftId ? { draftId } : {})}
             envLocked={envLocked}
@@ -996,6 +997,7 @@ export const BranchToolbar = memo(function BranchToolbar({
           ref={branchSelectorRef}
           className="min-w-0 flex-initial justify-end @xl/composer-surface:ml-auto"
           environmentId={environmentId}
+          projectId={projectId}
           threadId={threadId}
           {...(draftId ? { draftId } : {})}
           envLocked={envLocked}

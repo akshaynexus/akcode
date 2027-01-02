@@ -16,6 +16,7 @@ import {
 import {
   trimAsciiWhitespace,
   type EnvironmentId,
+  type ProjectId,
   type ThreadId,
 } from "@t3tools/contracts/baseSchemas";
 import type { VcsRef } from "@t3tools/contracts/git";
@@ -101,6 +102,7 @@ interface BranchToolbarBranchSelectorProps {
   className?: string;
   displayMode?: "toolbar" | "panel";
   environmentId: EnvironmentId;
+  projectId?: ProjectId;
   threadId: ThreadId;
   draftId?: DraftId;
   envLocked: boolean;
@@ -131,6 +133,7 @@ export function BranchToolbarBranchSelector({
   className,
   displayMode = "toolbar",
   environmentId,
+  projectId,
   threadId,
   draftId,
   envLocked,
@@ -179,7 +182,9 @@ export function BranchToolbarBranchSelector({
     ? scopeProjectRef(serverThread.environmentId, serverThread.projectId)
     : draftThread
       ? scopeProjectRef(draftThread.environmentId, draftThread.projectId)
-      : null;
+      : projectId !== undefined
+        ? scopeProjectRef(environmentId, projectId)
+        : null;
   const activeProject = useProject(activeProjectRef);
 
   const activeThreadId = serverThread?.id ?? (draftThread ? threadId : undefined);
@@ -382,7 +387,7 @@ export function BranchToolbarBranchSelector({
   const hasNextPage =
     branchRefState.data?.nextCursor !== null && branchRefState.data?.nextCursor !== undefined;
   const isFetchingNextPage = branchRefState.isFetchingNextPage;
-  const isInitialBranchesLoadPending = branchRefState.isPending && branchRefState.data === null;
+  const isInitialBranchesLoadPending = branchRefState.isLoadingFirstPage;
   const currentGitBranch = resolveCheckoutBranch(
     branchStatusQuery.data,
     refs.find((refName) => refName.current)?.name ?? activeThreadBranch,
@@ -794,12 +799,12 @@ export function BranchToolbarBranchSelector({
     ref,
     () => ({
       open: () => {
-        if (isInitialBranchesLoadPending || isBranchActionPending || isBranchMenuOpen) return;
+        if (branchCwd === null || isBranchActionPending || isBranchMenuOpen) return;
         closeOpenPopups();
         handleOpenChange(true);
       },
     }),
-    [handleOpenChange, isBranchActionPending, isBranchMenuOpen, isInitialBranchesLoadPending],
+    [branchCwd, handleOpenChange, isBranchActionPending, isBranchMenuOpen],
   );
 
   const triggerLabel = resolveBranchTriggerLabel(
@@ -951,6 +956,7 @@ export function BranchToolbarBranchSelector({
       isFetchingNextPage={isFetchingNextPage}
       onLoadNext={branchRefState.loadNext}
       statusText={branchRefState.error ?? branchStatusText}
+      hasError={branchRefState.error !== null}
       isLoadingRefs={branchRefState.isLoadingFirstPage}
       notice={
         refs.some((refName) => isWorktreeChangeBlockedForRef(refName))
@@ -1027,7 +1033,7 @@ export function BranchToolbarBranchSelector({
               )
             }
             className="min-w-0 max-w-full active:scale-100"
-            disabled={isInitialBranchesLoadPending || isBranchActionPending}
+            disabled={branchCwd === null || isBranchActionPending}
             // NVDA browse mode re-reads a combobox when its attributes change, not when its text does.
             aria-label={gt`Branch: ${{ branch: triggerLabel }}`}
           >
